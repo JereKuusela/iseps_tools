@@ -75,7 +75,6 @@ export type TokenUpgradeDefinition = {
   group: TokenUpgradeGroup
   resource?: TokenResourceId
   maxLevel: number
-  baseValue?: number
   baseline?: number
   requires?: UpgradeRequirement
   costAnchors: CostAnchor[]

@@ -59,7 +59,6 @@ const parseUpgradeDefinitions = (document: TokenUpgradeDefinitionDocument): Toke
       id: String(upgrade.id ?? "").trim() as TokenId,
       label: String(upgrade.label ?? "").trim(),
       maxLevel: Math.max(1, Math.floor(asNumber(upgrade.maxLevel, 1))),
-      baseValue: asNumber(upgrade.baseValue, 0),
       baseline: asNumber(upgrade.baseline, 0),
       costAnchors: (upgrade.costAnchors ?? [])
         .map((anchor) => ({

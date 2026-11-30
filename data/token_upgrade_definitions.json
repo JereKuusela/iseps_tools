@@ -234,7 +234,6 @@
       "group": "supplies",
       "resource": "cash",
       "maxLevel": 240,
-      "baseValue": 0.03,
       "costAnchors": [
         {
           "level": 1,
@@ -249,7 +248,6 @@
       "group": "supplies",
       "resource": "alpha",
       "maxLevel": 95,
-      "baseValue": 0.025,
       "costAnchors": [
         {
           "level": 1,
@@ -264,7 +262,6 @@
       "group": "supplies",
       "resource": "beta",
       "maxLevel": 95,
-      "baseValue": 0.02,
       "costAnchors": [
         {
           "level": 1,
@@ -279,7 +276,6 @@
       "group": "supplies",
       "resource": "ceti",
       "maxLevel": 95,
-      "baseValue": 0.02,
       "costAnchors": [
         {
           "level": 1,
@@ -294,7 +290,6 @@
       "group": "supplies",
       "resource": "delta",
       "maxLevel": 95,
-      "baseValue": 0.025,
       "costAnchors": [
         {
           "level": 1,
@@ -309,7 +304,6 @@
       "group": "supplies",
       "resource": "epsilon",
       "maxLevel": 95,
-      "baseValue": 0.02,
       "costAnchors": [
         {
           "level": 1,
@@ -324,7 +318,6 @@
       "group": "supplies",
       "resource": "fenix",
       "maxLevel": 95,
-      "baseValue": 0.02,
       "costAnchors": [
         {
           "level": 1,
@@ -335,12 +328,13 @@
     },
     {
       "id": "supplies.gamma",
-      "requires": { "se": 90 },
+      "requires": {
+        "se": 90
+      },
       "label": "Gamma Supplies",
       "group": "supplies",
       "resource": "gamma",
       "maxLevel": 95,
-      "baseValue": 0.025,
       "costAnchors": [
         {
           "level": 1,
@@ -351,12 +345,13 @@
     },
     {
       "id": "supplies.helion",
-      "requires": { "se": 80 },
+      "requires": {
+        "se": 80
+      },
       "label": "Helion Supplies",
       "group": "supplies",
       "resource": "helion",
       "maxLevel": 95,
-      "baseValue": 0.025,
       "costAnchors": [
         {
           "level": 1,
@@ -472,7 +467,9 @@
     },
     {
       "id": "bbbot.gamma",
-      "requires": { "se": 90 },
+      "requires": {
+        "se": 90
+      },
       "label": "Gamma BB-Bot",
       "group": "bbbot",
       "resource": "gamma",
@@ -488,7 +485,9 @@
     },
     {
       "id": "bbbot.helion",
-      "requires": { "se": 80 },
+      "requires": {
+        "se": 80
+      },
       "label": "Helion BB-Bot",
       "group": "bbbot",
       "resource": "helion",
@@ -507,7 +506,6 @@
       "label": "Supplies Tokens",
       "group": "special",
       "maxLevel": 25,
-      "baseValue": 0.025,
       "costAnchors": [
         {
           "level": 1,
@@ -521,7 +519,6 @@
       "label": "Supplies Crystals",
       "group": "special",
       "maxLevel": 8,
-      "baseValue": 0.05,
       "costAnchors": [
         {
           "level": 1,
@@ -535,7 +532,6 @@
       "label": "BB-Bot Duration",
       "group": "special",
       "maxLevel": 40,
-      "baseValue": 0.03,
       "costAnchors": [
         {
           "level": 1,
@@ -549,7 +545,6 @@
       "label": "BB-Bot Tokens",
       "group": "special",
       "maxLevel": 20,
-      "baseValue": 0.04,
       "requires": {
         "id": "bbbot.duration",
         "minLevel": 40

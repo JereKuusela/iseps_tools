@@ -169,7 +169,6 @@ Upgrade definitions for the Token calculator.
   - `group`: Upgrade group (`output`, `supplies`, `bbbot`, `special`).
   - `resource`: Optional resource key used for target-weight mapping.
   - `maxLevel`: Maximum level.
-  - `baseValue`: Optional fallback value used when precomputed rows are missing.
   - `baseline`: Optional baseline for additive tracks (such as BB-Bot percentage baselines).
   - `requires`: Optional prerequisite rule.
     - `se`: Optional minimum SE needed for unlock.
