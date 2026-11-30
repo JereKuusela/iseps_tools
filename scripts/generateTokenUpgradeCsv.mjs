@@ -346,6 +346,20 @@ const findClosestOutputLevelByPerCost = (targetPerCost, outputPerCostByLevel) =>
   return bestLevel
 }
 
+// Value of the output row with the highest per-cost that is still <= target; falls back to the last row.
+const findOutputValueBelowPerCost = (targetPerCost, outputPerCostByLevel, outputValueByLevel) => {
+  let bestLevel = outputPerCostByLevel.length - 1
+  let bestPerCost = -1
+  for (let level = 1; level < outputPerCostByLevel.length; level += 1) {
+    const perCost = outputPerCostByLevel[level]
+    if (perCost <= targetPerCost && perCost > bestPerCost) {
+      bestPerCost = perCost
+      bestLevel = level
+    }
+  }
+  return outputValueByLevel[bestLevel]
+}
+
 const toFixedCost = (value) => {
   if (!Number.isFinite(value)) return "0"
   return value
@@ -423,6 +437,7 @@ const getSpecialGainPerCost = (upgrade, level, cost) => {
 }
 
 const lines = ["upgradeId,level,cost,accumulatedCost,value"]
+const outputValueByResource = new Map()
 
 for (const upgrade of upgrades) {
   const maxLevel = Math.max(1, Math.floor(asNumber(upgrade.maxLevel, 1)))
@@ -441,16 +456,7 @@ for (const upgrade of upgrades) {
       // Output target valuation is already cost-aware through target rows.
       priorityTermByLevel[level] = priority
     } else if ((upgrade.group === "supplies" || upgrade.group === "bbbot") && upgrade.resource) {
-      const targetPerCost = cost <= 0 ? 0 : legacyShortTerm / cost
-      const outputPerCostByLevel = outputPerCostByResource.get(upgrade.resource)
-      const matchedOutputLevel = findClosestOutputLevelByPerCost(targetPerCost, outputPerCostByLevel)
-
-      if (matchedOutputLevel != null) {
-        priorityTermByLevel[level] = getPriorityForOutputLevel(upgrade.resource, matchedOutputLevel, resourceTargetMap)
-      } else {
-        const priorityTermBase = priority * legacyShortTerm
-        priorityTermByLevel[level] = cost <= 0 ? 0 : priorityTermBase / cost
-      }
+      // Value comes from the matching output row below.
     } else {
       const priorityTermBase = priority * legacyShortTerm
       priorityTermByLevel[level] = cost <= 0 ? 0 : priorityTermBase / cost
@@ -480,7 +486,19 @@ for (const upgrade of upgrades) {
       bridgeStart != null && level >= bridgeStart && level <= 1000
         ? Number(toTermPrecision(priorityTermByLevel[bridgeStart] * TERM_OUTPUT_MULTIPLIER))
         : shortTerm
-    const value = (shortTerm + longTerm) / 2
+    let value = (shortTerm + longTerm) / 2
+    if (upgrade.group === "output") {
+      const values = outputValueByResource.get(upgrade.resource) ?? []
+      values[level] = value
+      outputValueByResource.set(upgrade.resource, values)
+    } else if ((upgrade.group === "supplies" || upgrade.group === "bbbot") && upgrade.resource) {
+      const targetPerCost = cost <= 0 ? 0 : getLegacyShortTermValue(upgrade, level) / cost
+      value = findOutputValueBelowPerCost(
+        targetPerCost,
+        outputPerCostByResource.get(upgrade.resource),
+        outputValueByResource.get(upgrade.resource),
+      )
+    }
     const row = [upgrade.id, String(level), toFixedCost(cost), toFixedCost(accumulatedCost), value]
     if (upgrade.id === "output.alpha") {
       const longTermPriority =
