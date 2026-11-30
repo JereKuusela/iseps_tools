@@ -81,6 +81,26 @@ const ComparisonCard = (props: { row: KaiperRow }) => {
   )
 }
 
+export const KaiperExponentCard = () => {
+  const kaiper = useKaiperContext()
+  return (
+    <InfoCard title="Kappa exponent" closable>
+      <MetricRow label="Auto sources" value={kaiper.autoExponent().toFixed(3)} />
+      <MetricRow label="Total exponent" value={kaiper.totalExponent().toFixed(3)} />
+      <MetricRow label="Premium multiplier" value={`x${kaiper.premiumMultiplier().toFixed(2)}`} />
+      <For each={kaiper.exponentGains()}>
+        {(entry) => (
+          <MetricRow
+            label={`+${entry.delta} exponent`}
+            value={`x${entry.multiplier.toFixed(3)} Kappa`}
+            withBorder={false}
+          />
+        )}
+      </For>
+    </InfoCard>
+  )
+}
+
 export const KaiperResults = () => {
   const kaiper = useKaiperContext()
   const rows = () => kaiper.rows()
@@ -118,21 +138,6 @@ export const KaiperResults = () => {
         minRows={5}
         columnRatios={[45, 20, 35]}
       />
-
-      <InfoCard title="Kappa exponent">
-        <MetricRow label="Auto sources" value={kaiper.autoExponent().toFixed(3)} />
-        <MetricRow label="Total exponent" value={kaiper.totalExponent().toFixed(3)} />
-        <MetricRow label="Premium multiplier" value={`x${kaiper.premiumMultiplier().toFixed(2)}`} />
-        <For each={kaiper.exponentGains()}>
-          {(entry) => (
-            <MetricRow
-              label={`+${entry.delta} exponent`}
-              value={`x${entry.multiplier.toFixed(3)} Kappa`}
-              withBorder={false}
-            />
-          )}
-        </For>
-      </InfoCard>
 
       <InfoCard title="DC boost comparison">
         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

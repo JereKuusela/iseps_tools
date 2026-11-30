@@ -1,4 +1,4 @@
-import { createContext, createMemo, useContext, type ParentProps } from "solid-js"
+import { batch, createContext, createMemo, useContext, type ParentProps } from "solid-js"
 import { estimateSeconds, fromLog10 } from "../../lib/eta"
 import type { LargeNumber } from "../../lib/largeNumber"
 import { PARTICLE_ORDER, type UnlockedParticle } from "../../lib/particles"
@@ -15,7 +15,8 @@ import {
   SHARED_SE_KEY,
 } from "../../shared/storageKeys"
 import { calculateExponentIncreaseMultipliers, calculateTotalPremiumMultiplier } from "../../shared/zatCalculator"
-import { kappaExponentFromRules } from "./kaiperCalculator"
+import { planAutoBuy, type AutoBuyPlan } from "./kaiperAutoBuy"
+import { kappaExponentFromRules, reducerLog10 } from "./kaiperCalculator"
 import { KAIPER_DATA, KAPPA_EXPONENT_RULES, KAPPA_PREMIUM_RULES } from "./kaiperData"
 import { buildKaiperRows, levelKey, type KaiperRow } from "./kaiperRows"
 
@@ -76,6 +77,12 @@ const createKaiperContext = () => {
   const podLevels = createMemo(() =>
     KAIPER_DATA.genesisPod.reduce((sum, pod) => sum + (levels()[levelKey.pod(pod.particle)] ?? 0), 0),
   )
+
+  const reducerLog10s = createMemo(() => ({
+    amps: reducerLog10(KAIPER_DATA.reducers.amps, reducers()),
+    podAndDc: reducerLog10(KAIPER_DATA.reducers.podAndDc, reducers()),
+    sequencing: reducerLog10(KAIPER_DATA.reducers.sequencing, reducers()),
+  }))
 
   const autoExponent = createMemo(
     () =>
@@ -145,7 +152,36 @@ const createKaiperContext = () => {
       .sort((a, b) => a.etaSeconds - b.etaSeconds)
   })
 
+  // Budget is the gain over the horizon, or the current amount when no horizon is given.
+  const planPurchases = (horizonSeconds?: number): AutoBuyPlan => {
+    const budgets: Record<string, LargeNumber> = {}
+    for (const resource of ["cash", ...PARTICLE_ORDER]) {
+      const inputs = resourceInputs(resource)
+      budgets[resource] =
+        horizonSeconds === undefined ? inputs.currentAmount() : inputs.gainPerSecond().multiply(horizonSeconds)
+    }
+    return planAutoBuy({
+      buildRows: (levelOverrides) =>
+        buildKaiperRows({
+          data: KAIPER_DATA,
+          se: seNumber(),
+          reducers: reducers(),
+          sequencingBundle: sequencingBundle(),
+          levels: levelOverrides,
+        }),
+      levels: levels(),
+      budgets,
+    })
+  }
+
+  const applyPurchases = (plan: AutoBuyPlan) =>
+    batch(() => {
+      for (const { id, count } of plan.purchases) setLevel(id, String((levels()[id] ?? 0) + count))
+    })
+
   return {
+    planPurchases,
+    applyPurchases,
     se,
     setSe,
     researchLevel,
@@ -167,6 +203,7 @@ const createKaiperContext = () => {
     levels,
     setLevel,
     autoExponent,
+    reducerLog10s,
     totalExponent,
     premiumMultiplier,
     exponentGains,

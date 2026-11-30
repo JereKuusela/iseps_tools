@@ -32,6 +32,5 @@ const createResourceInputs = (currentKey: string, gainKey: string, unitKey: stri
 export const useParticleInputs = (particle: UnlockedParticle) =>
   createResourceInputs(getParticleCurrentKey(particle), getParticleGainKey(particle), PARTICLE_GAIN_UNIT_KEY)
 
-// Cash has its own gain unit because its income is read from a different game screen.
 export const useCashInputs = () =>
-  createResourceInputs("shared.cash.current", "shared.cash.gain", "shared.cash.gainUnit")
+  createResourceInputs("shared.cash.current", "shared.cash.gain", PARTICLE_GAIN_UNIT_KEY)

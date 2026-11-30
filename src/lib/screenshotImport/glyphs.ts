@@ -2,7 +2,11 @@
 import { GLYPH_TEMPLATES } from "./glyphTemplates"
 
 export type GrayImage = { data: Uint8ClampedArray; width: number; height: number }
-export type Bitmap = { cells: Float32Array; aspect: number }
+export type Bitmap = {
+  cells: Float32Array
+  aspect: number
+  box?: { left: number; right: number; top: number; bottom: number }
+}
 export type GlyphTemplate = { aspect: number; cells: string }
 export type ReadResult = { text: string; confidence: number }
 
@@ -17,6 +21,10 @@ const MAX_LINE_HEIGHT_RATIO = 0.7
 // Wider than this (width / height) means two digits fused together.
 const MAX_GLYPH_ASPECT = 0.62
 const SPLIT_VALLEY_RATIO = 0.6
+const FULL_HEIGHT_RATIO = 0.85
+const SHAPE_SPLIT_GAIN = 0.5
+const COMMA_TOP_RATIO = 0.6
+const BASELINE_ROW_RATIO = 0.25
 
 const otsuThreshold = (values: Uint8ClampedArray, above = -1) => {
   const histogram = new Array<number>(256).fill(0)
@@ -89,7 +97,7 @@ const countRows = (mask: Uint8Array, width: number, top: number, bottom: number)
   return counts
 }
 
-export const findLines = (mask: Uint8Array, width: number, height: number) => {
+export const findLines = (mask: Uint8Array, width: number, height: number, splitTall = true) => {
   const counts = countRows(mask, width, 0, height - 1)
   const peak = Math.max(...counts, 1)
   const minLineHeight = Math.max(3, Math.round(height * 0.12))
@@ -97,7 +105,9 @@ export const findLines = (mask: Uint8Array, width: number, height: number) => {
     .filter((run) => run.end - run.start + 1 >= minLineHeight)
     .flatMap((run) => {
       // Two lines that touch form one tall band; split it at the emptiest row near the middle.
-      if (run.end - run.start + 1 <= height * MAX_LINE_HEIGHT_RATIO) return [{ top: run.start, bottom: run.end }]
+      if (!splitTall || run.end - run.start + 1 <= height * MAX_LINE_HEIGHT_RATIO) {
+        return [{ top: run.start, bottom: run.end }]
+      }
       const middle = Math.round((run.start + run.end) / 2)
       const reach = Math.round((run.end - run.start) * 0.15)
       let split = middle
@@ -142,7 +152,26 @@ const bitmapOf = (
   return { cells, aspect: boxWidth / boxHeight }
 }
 
-export const extractGlyphs = (mask: Uint8Array, width: number, top: number, bottom: number): Bitmap[] => {
+export type ExtractOptions = {
+  minHeightRatio?: number
+  maxAspect?: number
+  shapeSplit?: boolean
+  // Strip comma-like columns (only low pixels) from box edges so a comma cannot fuse with a digit.
+  dropCommas?: boolean
+}
+
+export const extractGlyphs = (
+  mask: Uint8Array,
+  width: number,
+  top: number,
+  bottom: number,
+  {
+    minHeightRatio = MIN_GLYPH_HEIGHT_RATIO,
+    maxAspect = MAX_GLYPH_ASPECT,
+    shapeSplit = false,
+    dropCommas = false,
+  }: ExtractOptions = {},
+): Bitmap[] => {
   const columns: number[] = []
   for (let x = 0; x < width; x++) {
     let count = 0
@@ -165,20 +194,57 @@ export const extractGlyphs = (mask: Uint8Array, width: number, top: number, bott
   const split = ({ start, end }: { start: number; end: number }) => {
     const box = boxOf(start, end)
     const boxHeight = box.bottom - box.top + 1
-    if ((end - start + 1) / boxHeight <= MAX_GLYPH_ASPECT) return [box]
+    if ((end - start + 1) / boxHeight <= maxAspect) return [box]
     const span = end - start
     let cut = start + Math.round(span * 0.5)
     for (let x = start + Math.round(span * 0.25); x <= start + Math.round(span * 0.8); x++) {
       if (columns[x] < columns[cut]) cut = x
     }
-    if (columns[cut] > Math.max(...columns.slice(start, end + 1)) * SPLIT_VALLEY_RATIO) return [box]
+    if (shapeSplit || columns[cut] > Math.max(...columns.slice(start, end + 1)) * SPLIT_VALLEY_RATIO) {
+      // No clear valley (e.g. a "4" crossbar touching a "1"), or valleys inside glyphs are misleading: split where both halves look most like real glyphs.
+      const whole = classifyGlyph(bitmapOf(mask, width, box.left, box.right, box.top, box.bottom)).distance
+      let best: { score: number; pieces: ReturnType<typeof boxOf>[] } | undefined
+      for (let x = start + Math.round(span * 0.25); x <= start + Math.round(span * 0.8); x++) {
+        const pieces = [boxOf(start, x - 1), boxOf(x + 1, end)]
+        const score =
+          pieces.reduce(
+            (sum, piece) =>
+              sum + classifyGlyph(bitmapOf(mask, width, piece.left, piece.right, piece.top, piece.bottom)).distance,
+            0,
+          ) / pieces.length
+        if (!best || score < best.score) best = { score, pieces }
+      }
+      return best && best.score < whole * SHAPE_SPLIT_GAIN ? best.pieces : [box]
+    }
     return [boxOf(start, cut - 1), boxOf(cut + 1, end)]
   }
-  const boxes = runsOf(columns, 1, 1).flatMap(split)
+  const columnTop = (x: number) => {
+    for (let y = top; y <= bottom; y++) if (mask[y * width + x]) return y
+    return bottom + 1
+  }
+  const isLowColumn = (x: number) => columnTop(x) - top > (bottom - top + 1) * COMMA_TOP_RATIO
+  const raw = runsOf(columns, 1, 1)
+    .map(({ start, end }) => {
+      if (!dropCommas) return { start, end }
+      while (start < end && isLowColumn(start)) start++
+      while (end > start && isLowColumn(end)) end--
+      return { start, end }
+    })
+    .map(({ start, end }) => ({ ...boxOf(start, end), start, end }))
+  // Short letters such as "m" are legitimately wide, so only boxes as tall as their neighbours can be fused digits.
+  const boxes = raw.flatMap((box) => {
+    const height = box.bottom - box.top + 1
+    const nearby = raw.filter((other) => Math.abs(other.left - box.left) <= height * 4)
+    const tallest = Math.max(...nearby.map((other) => other.bottom - other.top + 1))
+    return height >= tallest * FULL_HEIGHT_RATIO ? split(box) : [box]
+  })
   const tallest = Math.max(...boxes.map((box) => box.bottom - box.top + 1), 0)
   return boxes
-    .filter((box) => box.bottom - box.top + 1 >= tallest * MIN_GLYPH_HEIGHT_RATIO)
-    .map((box) => bitmapOf(mask, width, box.left, box.right, box.top, box.bottom))
+    .filter((box) => box.bottom - box.top + 1 >= tallest * minHeightRatio)
+    .map((box) => ({
+      ...bitmapOf(mask, width, box.left, box.right, box.top, box.bottom),
+      box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+    }))
 }
 
 export const decodeTemplate = (template: GlyphTemplate): Bitmap => ({
@@ -208,7 +274,7 @@ const templates = () =>
 
 export const classifyGlyph = (glyph: Bitmap) => {
   const ranked = templates()
-    .map(([label, template]) => ({ label, distance: distance(glyph, template) }))
+    .map(([key, template]) => ({ label: key.split("#")[0], distance: distance(glyph, template) }))
     .sort((a, b) => a.distance - b.distance)
   const best = ranked[0]
   // Confidence is how clearly the best template beats the runner-up.
@@ -232,4 +298,30 @@ export const readGlyphLines = (image: GrayImage): ReadResult => {
     )
     .join("\n")
   return { text, confidence: lines.length ? confidence : 0 }
+}
+
+export type RowGlyph = { label: string; left: number; right: number; confidence: number }
+
+// Last row that is part of the text body rather than a descender: digits end in wide strokes, commas do not.
+const findBaseline = (mask: Uint8Array, width: number, line: { top: number; bottom: number }) => {
+  const counts = countRows(mask, width, line.top, line.bottom)
+  const peak = Math.max(...counts)
+  let baseline = counts.length - 1
+  while (baseline > 0 && counts[baseline] < peak * BASELINE_ROW_RATIO) baseline--
+  return line.top + baseline
+}
+
+// Reads the main text line of a crop, keeping short letters such as "e"; returns each glyph with its horizontal position.
+export const readGlyphRow = (image: GrayImage, options: ExtractOptions = {}): RowGlyph[] => {
+  const mask = toMask(image)
+  const lines = findLines(mask, image.width, image.height, false)
+  if (!lines.length) return []
+  const main = lines.reduce((best, line) => (line.bottom - line.top > best.bottom - best.top ? line : best))
+  const baseline = findBaseline(mask, image.width, main)
+  // Commas hang below the baseline and can touch the next digit, so drop everything below it.
+  for (let y = baseline + 1; y <= main.bottom; y++) mask.fill(0, y * image.width, (y + 1) * image.width)
+  return extractGlyphs(mask, image.width, main.top, baseline, options).map((glyph) => {
+    const { label, confidence } = classifyGlyph(glyph)
+    return { label, left: glyph.box?.left ?? 0, right: glyph.box?.right ?? 0, confidence }
+  })
 }

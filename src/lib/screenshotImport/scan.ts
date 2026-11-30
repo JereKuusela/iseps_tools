@@ -1,4 +1,5 @@
 import { readGlyphLines, type GrayImage } from "./glyphs"
+import type { RgbaImage } from "./resourceList"
 import type { RawReading } from "./parse"
 
 export type Rect = { x: number; y: number; w: number; h: number }
@@ -94,4 +95,13 @@ export const scanScreenshot = async (
     const { text, confidence } = readGlyphLines(cropGray(source, rect))
     return { kind: target.kind, id: target.id, text, ocrConfidence: confidence }
   })
+}
+
+export const loadImageData = async (file: Blob): Promise<RgbaImage> => {
+  const bitmap = await createImageBitmap(file)
+  const { width, height } = bitmap
+  const { context } = create2d(width, height)
+  context.drawImage(bitmap, 0, 0)
+  bitmap.close()
+  return { data: context.getImageData(0, 0, width, height).data, width, height }
 }
