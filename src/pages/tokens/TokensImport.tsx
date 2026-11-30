@@ -6,7 +6,7 @@ import { useTokensContext } from "./tokensContext"
 import { TOKEN_REFERENCE_SIZE, TOKEN_SCAN_TARGETS } from "./tokensImportLayout"
 import type { TokenId } from "./tokensTypes"
 
-export const TokensImport = () => {
+export const TokensImport = (props: { variant?: "icon" | "banner" }) => {
   const tokens = useTokensContext()
 
   const importScreenshot = async (file: Blob) => {
@@ -26,5 +26,14 @@ export const TokensImport = () => {
     return `Imported ${entries.length} values`
   }
 
-  return <ImportImageButton label="Import Token Shop screenshot" onImport={importScreenshot} />
+  const isEmpty = () => Object.values(tokens.levels()).every((level) => !Number(level))
+
+  return (
+    <ImportImageButton
+      label="Import Token Shop screenshot"
+      onImport={importScreenshot}
+      variant={props.variant}
+      empty={isEmpty()}
+    />
+  )
 }

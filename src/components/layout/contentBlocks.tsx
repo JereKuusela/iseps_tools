@@ -30,7 +30,11 @@ export const InfoCard = (props: InfoCardProps) => {
   const headingClass = `text-sm font-bold uppercase tracking-[0.12em] text-ink/80 dark:text-white/80 ${props.titleClass ?? ""}`
   const closeClass = `rounded border border-ink/20 bg-white px-2 py-1 text-xs font-bold text-ink transition hover:bg-ink/5 dark:border-white/20 dark:bg-[#233752] dark:text-white dark:hover:bg-[#2f496b] ${isClosed() || props.alwaysClosable ? "" : "xl:hidden"}`
 
+  // Content must stay overflow-visible at rest so dropdowns and tooltips are not clipped.
+  const [settled, setSettled] = createSignal(true)
+
   const handleToggleClosed = () => {
+    setSettled(false)
     setIsClosed((current) => !current)
   }
 
@@ -80,9 +84,18 @@ export const InfoCard = (props: InfoCardProps) => {
       <Show when={isClosed() && props.closedHint}>
         <div class="mt-1 text-xs text-ink/60 dark:text-white/60">{props.closedHint}</div>
       </Show>
-      <Show when={!isClosed()}>
-        <div class={props.contentClass ?? (props.title || props.closable ? "mt-3" : "")}>{props.children}</div>
-      </Show>
+      <div
+        class={`grid transition-[grid-template-rows,opacity] duration-300 ${isClosed() ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"}`}
+        aria-hidden={isClosed() || undefined}
+        inert={isClosed()}
+        onTransitionEnd={(event) => {
+          if (event.target === event.currentTarget) setSettled(true)
+        }}
+      >
+        <div class={`min-h-0 ${isClosed() || !settled() ? "overflow-hidden" : ""}`}>
+          <div class={props.contentClass ?? (props.title || props.closable ? "mt-3" : "")}>{props.children}</div>
+        </div>
+      </div>
     </div>
   )
 }

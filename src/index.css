@@ -11,6 +11,22 @@
   --color-brand: #ff6b35;
   --color-accent: #0a8f94;
   --shadow-glow: 0 20px 60px rgba(12, 28, 48, 0.18);
+  --animate-popup-in: popup-in 120ms ease-out;
+  --animate-popup-out: popup-out 100ms ease-in forwards;
+
+  @keyframes popup-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+    }
+  }
+
+  @keyframes popup-out {
+    to {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+    }
+  }
 }
 
 :root {

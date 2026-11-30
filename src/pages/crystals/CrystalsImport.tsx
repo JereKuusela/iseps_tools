@@ -5,7 +5,7 @@ import { scanScreenshot } from "../../lib/screenshotImport/scan"
 import { useCrystalsContext } from "./crystalsContext"
 import { CRYSTAL_SCAN_TARGETS, REFERENCE_SIZE } from "./crystalsImportLayout"
 
-export const CrystalsImport = () => {
+export const CrystalsImport = (props: { variant?: "icon" | "banner" }) => {
   const crystals = useCrystalsContext()
 
   const importScreenshot = async (file: Blob) => {
@@ -29,5 +29,14 @@ export const CrystalsImport = () => {
     return `Imported ${entries.length} values`
   }
 
-  return <ImportImageButton label="Import Crystal Shop screenshot" onImport={importScreenshot} />
+  const isEmpty = () => crystals.upgrades().every((upgrade) => crystals.levelText(upgrade.id) === "0")
+
+  return (
+    <ImportImageButton
+      label="Import Crystal Shop screenshot"
+      onImport={importScreenshot}
+      variant={props.variant}
+      empty={isEmpty()}
+    />
+  )
 }

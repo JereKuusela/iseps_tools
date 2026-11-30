@@ -834,12 +834,12 @@ export const SelectField = (props: SelectFieldProps) => {
                 <Select.Value<SelectOption> class="flex items-center gap-2">
                   {(state) => props.renderOption?.(state.selectedOption())}
                 </Select.Value>
-                <Select.Icon>
+                <Select.Icon class="transition-transform duration-150 data-[expanded]:rotate-180">
                   <ChevronDown size={16} aria-hidden="true" />
                 </Select.Icon>
               </Select.Trigger>
               <Select.Portal>
-                <Select.Content class="z-50 rounded border border-ink/20 bg-white text-sm text-ink shadow-lg dark:border-white/15 dark:bg-[#253a56] dark:text-white">
+                <Select.Content class="z-50 origin-top animate-popup-out rounded border border-ink/20 bg-white text-sm text-ink shadow-lg data-[expanded]:animate-popup-in dark:border-white/15 dark:bg-[#253a56] dark:text-white">
                   <Select.Listbox class="max-h-64 overflow-y-auto p-1" />
                 </Select.Content>
               </Select.Portal>

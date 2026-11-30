@@ -8,6 +8,7 @@ import { CrystalsProvider } from "./crystalsContext"
 export const CrystalsPage = () => (
   <CrystalsProvider>
     <Panel title="Crystal Guide" tooltip="crystal.panel" titleAction={<CrystalsImport />}>
+      <CrystalsImport variant="banner" />
       <div class="grid gap-3 xl:grid-cols-[1.00fr_2fr] xl:items-start">
         <CrystalsInputs />
         <CrystalsResults />

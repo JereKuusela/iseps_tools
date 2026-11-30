@@ -9,6 +9,7 @@ import {
   SelectField,
 } from "../../components/ui/formControls"
 import { SummaryInputModal } from "../../components/ui/SummaryInputModal"
+import { ResourceLabel } from "../../components/ui/ResourceLabel"
 import { LevelSelectField } from "../../components/ui/LevelSelectField"
 import { formatCompactMultiplier, formatFixed, formatMultiplier } from "../../lib/numberFormat"
 import { formatLocalTimestampFromMinutes } from "../../lib/timeFormat"
@@ -112,6 +113,11 @@ export const OgTechInputs = () => {
             value={og.mode()}
             onChange={(next) => og.setMode(next as ZatMode)}
             options={modeOptions as Option<ZatMode>[]}
+            renderOption={(option) => (
+              <ResourceLabel resource={option.value} showText>
+                {option.label}
+              </ResourceLabel>
+            )}
             tooltip="og.calculationMode"
           />
         </div>

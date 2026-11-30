@@ -12,8 +12,8 @@ const nodeResourceAliases: Record<string, string> = {
 }
 
 const runOptions: { value: GuideRunType; label: string }[] = [
-  { value: "se", label: "SE Push" },
-  { value: "grun", label: "G-Points" },
+  { value: "se", label: "SE" },
+  { value: "grun", label: "GP" },
   { value: "jrun", label: "Juno" },
   { value: "crun", label: "Cash" },
 ]

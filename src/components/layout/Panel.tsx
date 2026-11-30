@@ -87,59 +87,58 @@ export const Panel = (
               {isMobileMenuOpen() ? "Close" : "Menu"}
             </ActionButton>
 
-            <Show when={isMobileMenuOpen()}>
-              <div
-                id="panel-mobile-menu"
-                class="absolute right-0 top-full z-50 mt-1.5 w-64 overflow-hidden rounded-xl border border-ink/15 bg-white shadow-lg dark:border-white/20 dark:bg-[#22344d] sm:hidden"
-              >
-                <div class="grid gap-1 p-1.5">
-                  <For each={tabs}>
-                    {(tab) => (
-                      <A
-                        href={tab.href}
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        class={`${NAV_ITEM_CLASS} px-4 py-2.5 text-sm font-semibold`}
-                        classList={navItemActive(isActivePath(tab.href))}
-                      >
-                        {tab.label}
-                      </A>
-                    )}
-                  </For>
-                  <A
-                    href={ROUTES.settings}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    class={`${NAV_ITEM_CLASS} px-4 py-2.5 text-sm font-semibold`}
-                    classList={navItemActive(isActivePath(ROUTES.settings))}
-                  >
-                    <span class="inline-flex items-center gap-2">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        class="h-4 w-4"
-                        aria-hidden="true"
-                      >
-                        <circle cx="12" cy="12" r="3.2" />
-                        <path d="M12 2.8v2.1M12 19.1v2.1M21.2 12h-2.1M4.9 12H2.8M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5M18.6 18.6l-1.5-1.5M6.9 6.9 5.4 5.4" />
-                      </svg>
-                      Settings
-                    </span>
-                  </A>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDarkMode((value) => !value)
-                      setIsMobileMenuOpen(false)
-                    }}
-                    class={`${NAV_ITEM_CLASS} px-4 py-2.5 text-sm font-semibold`}
-                  >
-                    {darkMode() ? "Switch to light mode" : "Switch to dark mode"}
-                  </button>
-                </div>
+            <div
+              id="panel-mobile-menu"
+              inert={!isMobileMenuOpen()}
+              class={`absolute right-0 top-full z-50 mt-1.5 w-64 origin-top-right overflow-hidden rounded-xl border border-ink/15 bg-white shadow-lg transition duration-150 dark:border-white/20 dark:bg-[#22344d] sm:hidden ${isMobileMenuOpen() ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}
+            >
+              <div class="grid gap-1 p-1.5">
+                <For each={tabs}>
+                  {(tab) => (
+                    <A
+                      href={tab.href}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      class={`${NAV_ITEM_CLASS} px-4 py-2.5 text-sm font-semibold`}
+                      classList={navItemActive(isActivePath(tab.href))}
+                    >
+                      {tab.label}
+                    </A>
+                  )}
+                </For>
+                <A
+                  href={ROUTES.settings}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  class={`${NAV_ITEM_CLASS} px-4 py-2.5 text-sm font-semibold`}
+                  classList={navItemActive(isActivePath(ROUTES.settings))}
+                >
+                  <span class="inline-flex items-center gap-2">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      class="h-4 w-4"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="3.2" />
+                      <path d="M12 2.8v2.1M12 19.1v2.1M21.2 12h-2.1M4.9 12H2.8M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5M18.6 18.6l-1.5-1.5M6.9 6.9 5.4 5.4" />
+                    </svg>
+                    Settings
+                  </span>
+                </A>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDarkMode((value) => !value)
+                    setIsMobileMenuOpen(false)
+                  }}
+                  class={`${NAV_ITEM_CLASS} px-4 py-2.5 text-sm font-semibold`}
+                >
+                  {darkMode() ? "Switch to light mode" : "Switch to dark mode"}
+                </button>
               </div>
-            </Show>
+            </div>
           </Show>
         </div>
       </div>

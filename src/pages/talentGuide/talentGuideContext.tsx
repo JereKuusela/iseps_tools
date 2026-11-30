@@ -7,8 +7,8 @@ import { SHARED_SE_KEY } from "../../shared/storageKeys"
 import { talentDefs } from "./talentGuideData"
 
 const runOptions: { value: TalentRunType; label: string }[] = [
-  { value: "se", label: "SE Push" },
-  { value: "grun", label: "G-Points" },
+  { value: "se", label: "SE" },
+  { value: "grun", label: "GP" },
   { value: "jrun", label: "Juno" },
   { value: "cash", label: "Cash" },
 ]

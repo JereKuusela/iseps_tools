@@ -5,7 +5,7 @@ import { scanScreenshot } from "../../lib/screenshotImport/scan"
 import { useOgTechContext } from "./ogTechContext"
 import { OG_TECH_REFERENCE_SIZE, OG_TECH_SCAN_TARGETS } from "./ogTechImportLayout"
 
-export const OgTechImport = () => {
+export const OgTechImport = (props: { variant?: "icon" | "banner" }) => {
   const ogTech = useOgTechContext()
 
   const importScreenshot = async (file: Blob) => {
@@ -22,5 +22,12 @@ export const OgTechImport = () => {
     return `Imported ${entries.length} values`
   }
 
-  return <ImportImageButton label="Import OG Tech screenshot" onImport={importScreenshot} />
+  return (
+    <ImportImageButton
+      label="Import OG Tech screenshot"
+      onImport={importScreenshot}
+      variant={props.variant}
+      empty={ogTech.totalTechLevels() === 0}
+    />
+  )
 }

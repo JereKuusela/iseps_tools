@@ -2,7 +2,7 @@
   "runTypes": [
     {
       "value": "se",
-      "label": "SE Push"
+      "label": "SE"
     },
     {
       "value": "grun",

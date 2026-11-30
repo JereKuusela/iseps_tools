@@ -10,6 +10,7 @@ export const OgTechPage = () => (
   <ZatDataProvider>
     <OgTechProvider>
       <Panel title="OG Tech" tooltip="og.panel" titleAction={<OgTechImport />}>
+        <OgTechImport variant="banner" />
         <SplitColumns layoutClass="xl:grid-cols-[1.00fr_2fr]" right={<OgTechResults />}>
           <OgTechInputs />
         </SplitColumns>
