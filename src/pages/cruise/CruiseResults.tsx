@@ -13,6 +13,7 @@ export const CruiseResults = () => {
       optimalLevels={cruise.optimalLevels()}
       isOptimal={cruise.isOptimal()}
       optimality={cruise.optimality()}
+      overspentPoints={cruise.spentPoints() - cruise.totalPoints()}
       onBuyNext={cruise.applyNext}
       onApplyOptimal={cruise.applyOptimal}
       onReset={cruise.resetAll}

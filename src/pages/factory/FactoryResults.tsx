@@ -13,6 +13,7 @@ export const FactoryResults = () => {
       optimalLevels={factory.optimalLevels()}
       isOptimal={factory.isOptimal()}
       optimality={factory.optimality()}
+      overspentPoints={factory.spentPoints() - factory.totalPoints()}
       onBuyNext={factory.applyNext}
       onApplyOptimal={factory.applyOptimal}
       onReset={factory.resetAll}

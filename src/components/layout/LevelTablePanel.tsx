@@ -23,6 +23,7 @@ type LevelTablePanelProps<Id extends string> = {
   optimalLevels: Record<Id, number>
   isOptimal: boolean
   optimality: string
+  overspentPoints?: number
   onBuyNext: () => void
   onApplyOptimal: () => void
   onReset: () => void
@@ -40,7 +41,11 @@ export const LevelTablePanel = <Id extends string>(props: LevelTablePanelProps<I
     <div class="grid gap-3">
       <div class={TABLE_FRAME_CLASS}>
         <div class="space-y-2 border-b border-ink/10 px-2.5 py-2 dark:border-white/10">
-          <p class="text-xs font-semibold text-ink/80 dark:text-white/80">Your build is {props.optimality} optimal.</p>
+          <p class="text-xs font-semibold text-ink/80 dark:text-white/80">
+            <Show when={(props.overspentPoints ?? 0) > 0} fallback={<>Your build is {props.optimality} optimal.</>}>
+              Your build exceeds available points by {props.overspentPoints}.
+            </Show>
+          </p>
           <div class="flex flex-wrap items-center gap-1.5">
             <ActionButton onClick={props.onBuyNext} disabled={!bestRow()?.affordable} title="Buy next best">
               Buy next
