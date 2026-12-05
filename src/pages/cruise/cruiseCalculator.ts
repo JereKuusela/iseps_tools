@@ -53,50 +53,6 @@ const NODE_MAP = CRUISE_NODE_DEFINITIONS.reduce((accumulator, definition) => {
 }, {} as NodeDefinitionMap)
 const NODE_IDS: CruiseNodeId[] = CRUISE_NODE_DEFINITIONS.map((definition) => definition.id)
 
-export const calculateBuild = (input: CruiseInputState, levels: CruiseNodeLevels) => {
-  if (levels.ticketPrice >= NODE_MAP.ticketPrice.maxLevel || levels.guestSpending >= NODE_MAP.guestSpending.maxLevel)
-    return calculateBuildSub(input, levels, CalculationMode.Both)
-  // Currently makes only sense to either invest in ticket price or guest spending, because relative bonus increases faster than the cost.
-  // As ticket price has a higher multiplier, it is always better when base ticket price is higher.
-  if (input.ticketPrice > (input.guestSpendingMin + input.guestSpendingMax) / 2)
-    return calculateBuildSub(input, levels, CalculationMode.TicketPrice)
-  const ticket = calculateBuildSub(input, levels, CalculationMode.TicketPrice)
-  const guest = calculateBuildSub(input, levels, CalculationMode.GuestSpending)
-  return ticket.score >= guest.score ? ticket : guest
-}
-
-const calculateBuildSub = (input: CruiseInputState, levels: CruiseNodeLevels, mode: CalculationMode) => {
-  let currentLevels = cloneLevels(levels)
-  let iterations = 0
-
-  while (iterations < 5000) {
-    iterations += 1
-
-    const bought = calculateNext(input, currentLevels, mode)
-    if (!bought) break
-    if (mode != CalculationMode.Both && currentLevels.ticketPrice >= NODE_MAP.ticketPrice.maxLevel)
-      mode = CalculationMode.Both
-    if (mode != CalculationMode.Both && currentLevels.guestSpending >= NODE_MAP.guestSpending.maxLevel)
-      mode = CalculationMode.Both
-  }
-  const score = getBuildScore(input, currentLevels)
-  return { levels: currentLevels, mode, score }
-}
-
-const cloneLevels = (levels: CruiseNodeLevels): CruiseNodeLevels => {
-  return {
-    prestigeMultiplier: levels.prestigeMultiplier,
-    ticketPrice: levels.ticketPrice,
-    guestSpending: levels.guestSpending,
-    particleOutput: levels.particleOutput,
-    maxOfflineTimeCap: levels.maxOfflineTimeCap,
-    betterReviews: levels.betterReviews,
-    moreSpace: levels.moreSpace,
-    echoTriggerCount: levels.echoTriggerCount,
-    echoMultiplier: levels.echoMultiplier,
-  }
-}
-
 export type BaseValues = {
   ticket: number
   guestMin: number
@@ -225,39 +181,130 @@ const getNodeUnlockState = (id: CruiseNodeId, input: CruiseInputState, levels: C
   return true
 }
 
-const deepEvaluateEchoScore = (input: CruiseInputState, levels: CruiseNodeLevels, availablePoints: number) => {
-  const availableEchoCounts = NODE_MAP["echoTriggerCount"].maxLevel - levels.echoTriggerCount
-  const availableEchoMult = NODE_MAP["echoMultiplier"].maxLevel - levels.echoMultiplier
-  const baseEchoTrigger = getEchoTriggerCount(input, levels)
-  const baseEchoMult = getEchoMultiplierValue(input, levels)
-  const baseEchoFactor = calculateEchoFactor(baseEchoTrigger, baseEchoMult)
-  let bestBonusPerPoint = 0
-  let totalCountCost = 0
-  for (let echoCount = 0; echoCount <= availableEchoCounts; echoCount += 1) {
-    let totalMultCost = 0
-    for (let echoMult = 0; echoMult <= availableEchoMult; echoMult += 1) {
-      const totalCost = totalCountCost + totalMultCost
-      if (totalCost > availablePoints) break
-      if (totalCost > 0) {
-        const nextEchoTrigger = baseEchoTrigger + echoCount
-        const nextEchoMult = baseEchoMult + echoMult * 0.1
-        const nextEchoFactor = calculateEchoFactor(nextEchoTrigger, nextEchoMult)
-        const nextBonusMultiplier = nextEchoFactor / baseEchoFactor
-        const bonusPerPoint = calculateLongTermScore(nextBonusMultiplier, totalCost)
-        if (bonusPerPoint > bestBonusPerPoint) {
-          bestBonusPerPoint = bonusPerPoint
-        }
-      }
-
-      totalMultCost += getNodeCostAtLevel("echoMultiplier", levels.echoMultiplier + 1 + echoMult)
-    }
-    totalCountCost += getNodeCostAtLevel("echoTriggerCount", levels.echoTriggerCount + 1 + echoCount)
-  }
-  return bestBonusPerPoint
+// Guest spending is a dead upgrade (respec every fill) while ticket price is the better base, until ticket is maxed.
+export const isNodeAllowed = (id: CruiseNodeId, input: CruiseInputState, levels: CruiseNodeLevels) => {
+  if (!getNodeUnlockState(id, input, levels)) return false
+  if (id !== "guestSpending") return true
+  const ticketIsBetter = input.ticketPrice > (input.guestSpendingMin + input.guestSpendingMax) / 2
+  return !ticketIsBetter || levels.ticketPrice >= NODE_MAP.ticketPrice.maxLevel
 }
 
-// Some upgrades are additive and some are multiplicate, so no easy way to calculate the combined effect.
-// Deep echo evaluation uses lots of points so logairthmic scoring ensures it's not overvalued compared to smaller, possibly multiplicative upgrades.
+const COST_PREFIX = Object.fromEntries(
+  NODE_IDS.map((id) => {
+    const prefix = [0]
+    for (let level = 1; level <= NODE_MAP[id].maxLevel; level += 1) {
+      prefix.push(prefix[level - 1] + getNodeCostAtLevel(id, level))
+    }
+    return [id, prefix]
+  }),
+) as Record<CruiseNodeId, number[]>
+
+// Points beyond this cannot be spent, so the search never needs a larger budget.
+const MAX_TOTAL_COST = NODE_IDS.reduce((total, id) => total + COST_PREFIX[id][NODE_MAP[id].maxLevel], 0)
+
+type BuildOption = { cost: number; value: number; levels: number[] }
+
+type BuildGroup = {
+  ids: CruiseNodeId[]
+  logFactor: (input: CruiseInputState, levels: CruiseNodeLevels) => number
+}
+
+// getBuildScore + 1 is a product of these independent group factors (must stay in sync with cruiseScore.ts).
+const BUILD_GROUPS: BuildGroup[] = [
+  { ids: ["prestigeMultiplier"], logFactor: (_, levels) => Math.log(1 + levels.prestigeMultiplier) },
+  {
+    ids: ["ticketPrice", "guestSpending"],
+    logFactor: (input, levels) => {
+      const values = calculateEffectiveValuesFromBase(input, levels)
+      return Math.log(values.ticketPrice + values.guestSpending)
+    },
+  },
+  {
+    ids: ["particleOutput"],
+    logFactor: (input, levels) => levels.particleOutput * Math.log(Math.max(1, 1 + input.cruiseLevel * 0.01)),
+  },
+  { ids: ["betterReviews"], logFactor: (_, levels) => levels.betterReviews * Math.log(REVIEW_MULTIPLIER) },
+  {
+    ids: ["moreSpace"],
+    logFactor: (input, levels) => {
+      const roomCapacity = calculateEffectiveValuesFromBase(input, levels).roomCapacity
+      return Math.log(1 + (roomCapacity - 1) * getRoomBonus(input.cruiseLevel))
+    },
+  },
+  {
+    ids: ["echoTriggerCount", "echoMultiplier"],
+    logFactor: (input, levels) =>
+      Math.log(calculateEchoFactor(getEchoTriggerCount(input, levels), getEchoMultiplierValue(input, levels))),
+  },
+]
+
+const buildGroupOptions = (input: CruiseInputState, group: BuildGroup, minLevels: CruiseNodeLevels): BuildOption[] => {
+  const { ids } = group
+  const levels = emptyCruiseNodeLevels()
+  // Level-0 factor can be above 1 (free echo triggers); subtract it so group values add up.
+  const baseLog = group.logFactor(input, levels)
+  const result: BuildOption[] = []
+
+  const enumerate = (index: number, cost: number) => {
+    if (index === ids.length) {
+      if (!ids.every((id) => levels[id] === minLevels[id] || isNodeAllowed(id, input, levels))) return
+      result.push({ cost, value: group.logFactor(input, levels) - baseLog, levels: ids.map((id) => levels[id]) })
+      return
+    }
+    const id = ids[index]
+    const prefix = COST_PREFIX[id]
+    for (let level = minLevels[id]; level <= NODE_MAP[id].maxLevel; level += 1) {
+      levels[id] = level
+      enumerate(index + 1, cost + prefix[level] - prefix[minLevels[id]])
+    }
+    levels[id] = 0
+  }
+  enumerate(0, 0)
+
+  // Keep only the Pareto frontier: options that cost more must also be worth more.
+  result.sort((a, b) => a.cost - b.cost || b.value - a.value)
+  const frontier: BuildOption[] = []
+  for (const option of result) {
+    if (frontier.length === 0 || option.value > frontier[frontier.length - 1].value) frontier.push(option)
+  }
+  return frontier
+}
+
+// Exact optimum when only buying upward from minLevels (pass empty levels for a full respec).
+export const calculateBuild = (input: CruiseInputState, minLevels: CruiseNodeLevels) => {
+  const budget = Math.min(getAvailablePoints(input, minLevels), MAX_TOTAL_COST)
+  let best = new Float64Array(budget + 1)
+  const picks: BuildOption[][] = []
+
+  for (const group of BUILD_GROUPS) {
+    const options = buildGroupOptions(input, group, minLevels)
+    const next = new Float64Array(budget + 1).fill(Number.NEGATIVE_INFINITY)
+    const picked = new Array<BuildOption>(budget + 1)
+    for (let spend = 0; spend <= budget; spend += 1) {
+      for (const option of options) {
+        if (option.cost > spend) break
+        const total = best[spend - option.cost] + option.value
+        if (total > next[spend]) {
+          next[spend] = total
+          picked[spend] = option
+        }
+      }
+    }
+    picks.push(picked)
+    best = next
+  }
+
+  const levels = { ...minLevels }
+  let remaining = budget
+  for (let index = BUILD_GROUPS.length - 1; index >= 0; index -= 1) {
+    const option = picks[index][remaining]
+    BUILD_GROUPS[index].ids.forEach((id, position) => (levels[id] = option.levels[position]))
+    remaining -= option.cost
+  }
+
+  return { levels, score: getBuildScore(input, levels) }
+}
+
 const calculateLongTermScore = (bonusMultiplier: number, cost: number) => {
   if (!Number.isFinite(bonusMultiplier) || bonusMultiplier <= 0) return 0
   if (!Number.isFinite(cost) || cost <= 0) return 0
@@ -295,11 +342,7 @@ const evaluateNodeScore = (
     nextBonusMultiplier = REVIEW_MULTIPLIER
   } else if (id === "moreSpace") {
     // Adding +1 to min, +2 to max: average increases by +1.5
-    const baseRoomMin = Math.max(1, input.roomCapacityMin - levels.moreSpace)
-    const baseRoomMax = Math.max(1, input.roomCapacityMax - levels.moreSpace * 2)
-    const baseRoomAvg = (baseRoomMin + baseRoomMax) / 2
-
-    const currentRoomCapacity = baseRoomAvg + (3 * levels.moreSpace) / 2
+    const currentRoomCapacity = values.roomCapacity
     const nextRoomCapacity = currentRoomCapacity + 1.5
 
     const roomBonus = getRoomBonus(input.cruiseLevel)
@@ -329,15 +372,10 @@ const evaluateNodeScore = (
   return { nextCost, nextBonusMultiplier, nextBonusPerPoint }
 }
 
-export enum CalculationMode {
-  TicketPrice,
-  GuestSpending,
-  Both,
-}
 export const evaluateNextNodeValues = (
   input: CruiseInputState,
   levels: CruiseNodeLevels,
-  mode: CalculationMode,
+  optimalLevels?: CruiseNodeLevels,
 ): CruiseEvaluationResult => {
   const values = calculateEffectiveValuesFromBase(input, levels)
   const totalPoints = getTotalPointsFromPrestiges(input.prestigesDone)
@@ -346,18 +384,8 @@ export const evaluateNextNodeValues = (
 
   const evaluated = {} as Record<CruiseNodeId, CruiseEvaluationRow>
   for (const id of NODE_IDS) {
-    const row = evaluateNode(id, input, levels, mode, availablePoints, values)
+    const row = evaluateNode(id, input, levels, availablePoints, values)
     evaluated[id] = row
-  }
-  if (evaluated["echoTriggerCount"].affordable || evaluated["echoMultiplier"].affordable) {
-    const echoScore = deepEvaluateEchoScore(input, levels, availablePoints)
-    const countScore = evaluated["echoTriggerCount"].nextBonusPerPoint
-    const multScore = evaluated["echoMultiplier"].nextBonusPerPoint
-    if (countScore > multScore) {
-      evaluated["echoTriggerCount"].nextBonusPerPoint = Math.max(countScore, echoScore)
-    } else {
-      evaluated["echoMultiplier"].nextBonusPerPoint = Math.max(multScore, echoScore)
-    }
   }
   const rows = Object.values(evaluated)
 
@@ -374,12 +402,13 @@ export const evaluateNextNodeValues = (
     }
   }
 
+  // A full-respec optimum that already contains the current levels is also the best upward build.
+  const target =
+    optimalLevels && NODE_IDS.every((id) => levels[id] <= optimalLevels[id])
+      ? optimalLevels
+      : calculateBuild(input, levels).levels
   const bestNode = rows
-    .filter((row) => {
-      if (!row.affordable) return false
-      if (row.nextBonusPerPoint <= 0) return false
-      return true
-    })
+    .filter((row) => row.affordable && row.nextBonusPerPoint > 0 && target[row.id] > row.level)
     .slice()
     .sort((a, b) => {
       if (b.nextBonusPerPoint !== a.nextBonusPerPoint) return b.nextBonusPerPoint - a.nextBonusPerPoint
@@ -402,7 +431,6 @@ const evaluateNode = (
   id: CruiseNodeId,
   input: CruiseInputState,
   levels: CruiseNodeLevels,
-  mode: CalculationMode,
   availablePoints: number,
   values: EffectiveValues,
 ) => {
@@ -431,8 +459,7 @@ const evaluateNode = (
 
   const score = evaluateNodeScore(input, levels, id, values)
 
-  if (id == "guestSpending" && mode == CalculationMode.TicketPrice) score.nextBonusPerPoint = 0
-  if (id == "ticketPrice" && mode == CalculationMode.GuestSpending) score.nextBonusPerPoint = 0
+  if (!isNodeAllowed(id, input, levels)) score.nextBonusPerPoint = 0
 
   return {
     id,
@@ -446,18 +473,4 @@ const evaluateNode = (
     nextBonusPerPoint: score.nextBonusPerPoint,
     relativeBonusPerPoint: 0,
   }
-}
-
-const calculateNext = (input: CruiseInputState, levels: CruiseNodeLevels, mode: CalculationMode) => {
-  const evaluation = evaluateNextNodeValues(input, levels, mode)
-  const bestNodeId = evaluation.bestNodeId
-
-  if (!bestNodeId) return false
-
-  const row = evaluation.rows.find((entry) => entry.id === bestNodeId)
-  if (!row?.nextCost) return false
-  if (row.nextBonusPerPoint <= 0) return false
-
-  levels[bestNodeId] = Math.min(NODE_MAP[bestNodeId].maxLevel, levels[bestNodeId] + 1)
-  return true
 }

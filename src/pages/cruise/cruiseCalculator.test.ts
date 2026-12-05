@@ -5,7 +5,6 @@ import {
   getNodeCostAtLevel,
   getSpentPoints,
   getTotalPointsFromPrestiges,
-  CalculationMode,
   calculateBuild,
 } from "./cruiseCalculator"
 import { CRUISE_NODE_DEFINITIONS, emptyCruiseNodeLevels, type CruiseInputState } from "./cruiseTypes"
@@ -115,7 +114,7 @@ describe("evaluation", () => {
       cruiseLevel: 1,
     }
 
-    const evaluation = evaluateNextNodeValues(input, levels, CalculationMode.TicketPrice)
+    const evaluation = evaluateNextNodeValues(input, levels)
     const unlockedRows = evaluation.rows.filter((row) => row.unlocked)
 
     expect(unlockedRows).toHaveLength(1)
@@ -130,7 +129,7 @@ describe("evaluation", () => {
       cruiseLevel: 6,
     }
 
-    const evaluation = evaluateNextNodeValues(input, levels, CalculationMode.TicketPrice)
+    const evaluation = evaluateNextNodeValues(input, levels)
     const moreSpace = evaluation.rows.find((row) => row.id === "moreSpace")
 
     expect(moreSpace?.unlocked).toBe(false)
@@ -144,7 +143,7 @@ describe("evaluation", () => {
       cruiseLevel: 24,
     }
 
-    const evaluation = evaluateNextNodeValues(input, levels, CalculationMode.TicketPrice)
+    const evaluation = evaluateNextNodeValues(input, levels)
     const echoTrigger = evaluation.rows.find((row) => row.id === "echoTriggerCount")
     expect(echoTrigger?.unlocked).toBe(true)
   })
@@ -157,7 +156,7 @@ describe("evaluation", () => {
       cruiseLevel: 24,
     }
 
-    const evaluation = evaluateNextNodeValues(input, levels, CalculationMode.TicketPrice)
+    const evaluation = evaluateNextNodeValues(input, levels)
     const echoMultiplier = evaluation.rows.find((row) => row.id === "echoMultiplier")
 
     expect(echoMultiplier?.unlocked).toBe(true)
@@ -171,7 +170,7 @@ describe("evaluation", () => {
       cruiseLevel: 23,
     }
 
-    const evaluation = evaluateNextNodeValues(input, levels, CalculationMode.TicketPrice)
+    const evaluation = evaluateNextNodeValues(input, levels)
     const echoTrigger = evaluation.rows.find((row) => row.id === "echoTriggerCount")
 
     expect(echoTrigger?.unlocked).toBe(false)
@@ -187,7 +186,7 @@ describe("evaluation", () => {
       cruiseLevel: 1,
     }
 
-    const evaluation = evaluateNextNodeValues(input, levels, CalculationMode.TicketPrice)
+    const evaluation = evaluateNextNodeValues(input, levels)
     const echoMultiplier = evaluation.rows.find((row) => row.id === "echoMultiplier")
 
     expect(echoMultiplier?.unlocked).toBe(true)
@@ -201,7 +200,7 @@ describe("evaluation", () => {
       cruiseLevel: 24,
     }
 
-    const evaluation = evaluateNextNodeValues(input, levels, CalculationMode.TicketPrice)
+    const evaluation = evaluateNextNodeValues(input, levels)
 
     expect(evaluation.rows.length).toBe(9)
 
@@ -215,7 +214,7 @@ describe("evaluation", () => {
     }
     levels.maxOfflineTimeCap = Math.max(0, levels.maxOfflineTimeCap - 1)
 
-    const evaluation = evaluateNextNodeValues(defaultInput(), levels, CalculationMode.TicketPrice)
+    const evaluation = evaluateNextNodeValues(defaultInput(), levels)
     const offlineRow = evaluation.rows.find((row) => row.id === "maxOfflineTimeCap")
 
     expect(offlineRow?.nextCost).toBe(1)
@@ -225,19 +224,6 @@ describe("evaluation", () => {
 })
 
 describe("optimize", () => {
-  it("optimizes from a clean slate", () => {
-    const input = {
-      ...defaultInput(),
-      prestigesDone: 16,
-      cruiseLevel: 25,
-    }
-
-    const optimized = calculateBuild(input, emptyCruiseNodeLevels())
-    const spent = getSpentPoints(optimized.levels)
-
-    expect(spent).toBeLessThanOrEqual(getTotalPointsFromPrestiges(16))
-  })
-
   it("finds optimal build for 10 ticket, 5 guest, 1 room scenario", () => {
     // This scenario found that manual build (20 prestige, 8 ticket, 4 particle)
     // was better than calculator suggestion (16 prestige, 9 ticket, 3 particle)
@@ -261,9 +247,7 @@ describe("optimize", () => {
     manualLevels.particleOutput = 4
     const manualObjective = getBuildScore(input, manualLevels)
 
-    console.log("Manual build:", manualLevels, "Score:", manualObjective)
-    console.log("Optimized build:", optimized.levels, "Score:", optimized.score)
-    // Calculator should find a build at least as good as the manual one
-    expect(optimized.score).toBeGreaterThanOrEqual(manualObjective * 0.999)
+    expect(getSpentPoints(optimized.levels)).toBeLessThanOrEqual(getTotalPointsFromPrestiges(16))
+    expect(optimized.score).toBeGreaterThanOrEqual(manualObjective)
   })
 })

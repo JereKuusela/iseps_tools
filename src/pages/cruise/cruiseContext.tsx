@@ -46,12 +46,6 @@ type CruiseContextValue = {
 
 const CruiseContext = createContext<CruiseContextValue>()
 
-const safePow = (base: number, exponent: number) => {
-  const safeBase = Math.max(Number.EPSILON, Number.isFinite(base) ? base : 1)
-  const safeExponent = Math.max(0, Math.floor(Number.isFinite(exponent) ? exponent : 0))
-  return safeBase ** safeExponent
-}
-
 const toCruiseInput = (raw: {
   prestigesDone: string
   cruiseLevel: string
@@ -95,12 +89,9 @@ export const CruiseProvider = (props: ParentProps) => {
 
   const normalizedLevels = createMemo(() => normalizeCruiseNodeLevels(nodeLevels()))
 
-  const ticketMultiplier = createMemo(() => safePow(1.4, normalizedLevels().ticketPrice))
-  const guestMultiplier = createMemo(() => safePow(1.35, normalizedLevels().guestSpending))
-
   const normalizedInput = createMemo(() => {
     const advanced = advancedMode()
-    const ticket = advanced ? baseTicketPrice() : "100"
+    const ticket = advanced ? baseTicketPrice() : "1000"
     const guestMin = advanced ? baseGuestMin() : "1"
     const guestMax = advanced ? baseGuestMax() : "1"
     const roomMin = advanced ? baseRoomMin() : "100"
@@ -109,18 +100,18 @@ export const CruiseProvider = (props: ParentProps) => {
       prestigesDone: prestigesDone(),
       // Cruise level defaults to prestiges done so to give better recommendations when not set.
       cruiseLevel: advanced && cruiseLevel() ? cruiseLevel() : prestigesDone(),
-      ticketPrice: (Math.max(1, parseNumberish(ticket)) * ticketMultiplier()).toString(),
-      guestSpendingMin: (Math.max(0, parseNumberish(guestMin)) * guestMultiplier()).toString(),
-      guestSpendingMax: (Math.max(0, parseNumberish(guestMax)) * guestMultiplier()).toString(),
-      roomCapacityMin: Math.max(1, Math.max(1, parseNumberish(roomMin)) + normalizedLevels().moreSpace).toString(),
-      roomCapacityMax: Math.max(1, Math.max(1, parseNumberish(roomMax)) + normalizedLevels().moreSpace).toString(),
+      // Base values as shown in game, without prestige upgrades; the calculator applies the levels.
+      ticketPrice: ticket,
+      guestSpendingMin: guestMin,
+      guestSpendingMax: guestMax,
+      roomCapacityMin: roomMin,
+      roomCapacityMax: roomMax,
     })
   })
 
   const score = createMemo(() => getBuildScore(normalizedInput(), normalizedLevels()))
-  const recommendedMode = createMemo(() => calculateBuild(normalizedInput(), normalizedLevels()).mode)
-  const evaluation = createMemo(() => evaluateNextNodeValues(normalizedInput(), normalizedLevels(), recommendedMode()))
   const optimal = createMemo(() => calculateBuild(normalizedInput(), emptyCruiseNodeLevels()))
+  const evaluation = createMemo(() => evaluateNextNodeValues(normalizedInput(), normalizedLevels(), optimal().levels))
   const optimalBuild = createMemo(() => optimal().levels)
 
   const isOptimal = createMemo(() => areLevelsEqual(normalizedLevels(), optimalBuild()))
