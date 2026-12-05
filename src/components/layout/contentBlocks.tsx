@@ -8,8 +8,6 @@ type InfoCardProps = ParentProps<{
   title?: string
   tooltip?: TooltipKey
   closable?: boolean
-  // Keeps the collapse toggle available on wide screens too.
-  alwaysClosable?: boolean
   closedHint?: JSX.Element
   headerActions?: JSX.Element
   class?: string
@@ -28,7 +26,7 @@ export const InfoCard = (props: InfoCardProps) => {
     : createSignal(false)
   const cardClass = `rounded-2xl border border-ink/15 bg-white/70 p-3 dark:border-white/15 dark:bg-[#182538]/75 ${props.class ?? ""}`
   const headingClass = `text-sm font-bold uppercase tracking-[0.12em] text-ink/80 dark:text-white/80 ${props.titleClass ?? ""}`
-  const closeClass = `rounded border border-ink/20 bg-white px-2 py-1 text-xs font-bold text-ink transition hover:bg-ink/5 dark:border-white/20 dark:bg-[#233752] dark:text-white dark:hover:bg-[#2f496b] ${isClosed() || props.alwaysClosable ? "" : "xl:hidden"}`
+  const closeClass = "rounded border border-ink/20 bg-white px-2 py-1 text-xs font-bold text-ink transition hover:bg-ink/5 dark:border-white/20 dark:bg-[#233752] dark:text-white dark:hover:bg-[#2f496b]"
 
   // Content must stay overflow-visible at rest so dropdowns and tooltips are not clipped.
   const [settled, setSettled] = createSignal(true)
@@ -44,21 +42,15 @@ export const InfoCard = (props: InfoCardProps) => {
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             {props.closable && props.title ? (
-              <>
-                <button
-                  type="button"
-                  class={`flex items-center gap-2 text-left ${props.alwaysClosable ? "" : "xl:hidden"}`}
-                  onClick={handleToggleClosed}
-                  aria-label={isClosed() ? "Expand section" : "Collapse section"}
-                >
-                  <h3 class={headingClass.trim()}>{props.title}</h3>
-                  {props.tooltip ? <Tooltip content={props.tooltip} /> : null}
-                </button>
-                <div class={`hidden items-center gap-2 ${props.alwaysClosable ? "" : "xl:flex"}`}>
-                  <h3 class={headingClass.trim()}>{props.title}</h3>
-                  {props.tooltip ? <Tooltip content={props.tooltip} /> : null}
-                </div>
-              </>
+              <button
+                type="button"
+                class="flex items-center gap-2 text-left"
+                onClick={handleToggleClosed}
+                aria-label={isClosed() ? "Expand section" : "Collapse section"}
+              >
+                <h3 class={headingClass.trim()}>{props.title}</h3>
+                {props.tooltip ? <Tooltip content={props.tooltip} /> : null}
+              </button>
             ) : (
               <>
                 {props.title ? <h3 class={headingClass.trim()}>{props.title}</h3> : null}
@@ -71,7 +63,7 @@ export const InfoCard = (props: InfoCardProps) => {
             {props.closable ? (
               <button
                 type="button"
-                class={closeClass.trim()}
+                class={closeClass}
                 onClick={handleToggleClosed}
                 aria-label={isClosed() ? "Expand section" : "Collapse section"}
               >

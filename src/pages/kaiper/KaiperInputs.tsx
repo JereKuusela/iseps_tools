@@ -142,7 +142,6 @@ export const KaiperParticles = () => {
   return (
     <InfoCard
       title="Particles"
-      alwaysClosable
       headerActions={<KaiperImport />}
       closedHint="Import a resource list screenshot (or paste one) to fill these in."
     >
