@@ -187,7 +187,7 @@ export const BestNextSummary = (props: BestNextSummaryProps) => {
           </div>
         </Show>
 
-        <div class={`${TABLE_FRAME_CLASS} lg:col-start-2 lg:row-span-2`}>
+        <div class={`${TABLE_FRAME_CLASS} lg:col-start-2 lg:row-span-2 lg:self-stretch`}>
           <DataTable>
             <colgroup>
               <col style={{ width: columnWidths()[0] }} />

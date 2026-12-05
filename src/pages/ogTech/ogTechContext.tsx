@@ -106,6 +106,7 @@ type OgTechContextValue = {
   exponentGainEntries: () => ExponentGainEntry[]
   bestTech: () => BestTech
   topSix: () => TopTechEntry[]
+  secondsUntilDrop: () => number
   techCardRows: () => TechCardRow[]
   buyNextBest: () => void
   buyNextForTech: (id: number) => void
@@ -297,6 +298,19 @@ export const OgTechProvider = (props: ParentProps) => {
     }
   })
 
+  // Sum of ETAs across all ranked techs until value halves relative to the previous one.
+  const secondsUntilDrop = createMemo(() => {
+    let total = 0
+    let previous: number | null = null
+    for (const row of rankedRows()) {
+      if (previous !== null && row.relative < previous * 0.5) break
+      if (!Number.isFinite(row.etaSeconds)) break
+      total += row.etaSeconds
+      previous = row.relative
+    }
+    return total
+  })
+
   const topSix = createMemo<TopTechEntry[]>(() => {
     const all = rankedRows()
     if (all.length === 0) return []
@@ -476,6 +490,7 @@ export const OgTechProvider = (props: ParentProps) => {
         exponentGainEntries,
         bestTech,
         topSix,
+        secondsUntilDrop,
         techCardRows,
         buyNextBest,
         buyNextForTech,

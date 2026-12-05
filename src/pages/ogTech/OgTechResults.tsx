@@ -26,7 +26,12 @@ export const OgTechResults = () => {
           { label: "Auto buy < 1d", onClick: og.autoBuyUnderDay },
           { label: "Reset all purchases", onClick: og.clearTechLevels, confirm: "Reset all tech purchases?" },
         ]}
-        footer={<MetricRow label="Total techs" value={og.totalTechLevels()} withBorder={false} />}
+        footer={
+          <>
+            <MetricRow label="Total techs" value={og.totalTechLevels()} />
+            <MetricRow label="Value drops after" value={secondsToLabel(og.secondsUntilDrop())} withBorder={false} />
+          </>
+        }
         rows={og.topSix().map((entry) => ({
           id: entry.id,
           item: `OG${entry.id}`,
