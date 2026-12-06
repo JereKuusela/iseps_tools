@@ -303,8 +303,10 @@ export const OgTechProvider = (props: ParentProps) => {
     let total = 0
     let previous: number | null = null
     for (const row of rankedRows()) {
-      if (previous !== null && row.relative < previous * 0.5) break
       if (!Number.isFinite(row.etaSeconds)) break
+      // Techs under 6 hours are always worth buying, so they never trigger the drop.
+      const cheap = row.etaSeconds < 6 * 3600
+      if (!cheap && previous !== null && row.relative < previous * 0.5) break
       total += row.etaSeconds
       previous = row.relative
     }
