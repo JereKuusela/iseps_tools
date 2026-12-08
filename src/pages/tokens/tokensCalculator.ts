@@ -94,6 +94,9 @@ const insertRankedRecommendation = (rows: TokenRecommendationRow[], nextRow: Tok
 
 const COST_EPSILON = 1e-6
 
+// Last level of the generated output score bridge past 1000; reaching it ignores tokens per step.
+const OUTPUT_BRIDGE_END = 1024
+
 // Levels are grouped into fixed buckets of `budget` accumulated tokens; budget <= 0 means single levels.
 const resolveBucket = (
   data: TokenLoadedData,
@@ -168,7 +171,13 @@ const buildBaseRecommendation = (
   currentLevel: number,
   tokensPerStep: number,
 ): TokenRecommendationRow => {
-  const { bucketIndex, blockStartLevel, nextLevel } = resolveBucket(data, upgrade, currentLevel, tokensPerStep)
+  const bucket = resolveBucket(data, upgrade, currentLevel, tokensPerStep)
+  const { bucketIndex, blockStartLevel } = bucket
+  let { nextLevel } = bucket
+  if (upgrade.group === "output" && nextLevel >= 1000 && nextLevel < OUTPUT_BRIDGE_END) {
+    const bridged = getLevelRow(data, upgrade, OUTPUT_BRIDGE_END).value >= getLevelRow(data, upgrade, 1000).value * 0.9
+    if (bridged && OUTPUT_BRIDGE_END <= upgrade.maxLevel) nextLevel = OUTPUT_BRIDGE_END
+  }
   const valueScale = upgrade.group === "supplies" ? resolveSuppliesTimeMultiplier(input) : 1
 
   let levelCount = 0
