@@ -1,4 +1,4 @@
-import { createMemo, For } from "solid-js"
+import { createMemo, For, type JSX } from "solid-js"
 
 const COLORS = [
   "#0d9488",
@@ -22,6 +22,7 @@ type SpendingDonutProps = {
   sections: { id: string; name: string; spent: number }[]
   currency: string
   compactLegend?: boolean
+  legendControl?: JSX.Element
 }
 
 export const SpendingDonut = (props: SpendingDonutProps) => {
@@ -43,9 +44,9 @@ export const SpendingDonut = (props: SpendingDonutProps) => {
   return (
     <figure
       aria-label={`Spending breakdown in ${props.currency}`}
-      class="grid items-center gap-5 sm:grid-cols-[14rem_minmax(0,1fr)]"
+      class="grid items-center gap-5 sm:grid-cols-[15rem_minmax(0,1fr)]"
     >
-      <div class="relative mx-auto h-56 w-56 max-w-full rounded-full" style={{ background: background() }}>
+      <div class="relative mx-auto aspect-square w-60 max-w-full rounded-full" style={{ background: background() }}>
         <div class="absolute inset-[18%] flex flex-col items-center justify-center rounded-full bg-white px-2 text-center dark:bg-[#182538]">
           <span class="text-xs text-ink/65 dark:text-white/65">Total spent</span>
           <span
@@ -56,18 +57,19 @@ export const SpendingDonut = (props: SpendingDonutProps) => {
           <span class="text-xs text-ink/65 dark:text-white/65">{props.currency}</span>
         </div>
       </div>
-      <figcaption class="min-w-0">
+      <figcaption class="grid min-w-0 self-start justify-items-end gap-2">
+        {props.legendControl}
         <ul
           class={
             props.compactLegend
-              ? "grid grid-cols-[0.75rem_minmax(0,1fr)_fit-content(32%)_auto] gap-x-2 gap-y-1.5"
-              : "grid gap-3"
+              ? "grid w-full grid-cols-[0.75rem_minmax(0,1fr)_fit-content(32%)_auto] gap-x-2 gap-y-1.5"
+              : "grid w-full gap-3"
           }
         >
           <For each={props.sections}>
             {(section, index) => (
               <li
-                class={`grid items-baseline gap-x-2 gap-y-0.5 ${props.compactLegend ? "col-span-full grid-cols-subgrid text-xs" : "grid-cols-[0.75rem_minmax(0,1fr)_auto] text-sm"}`}
+                class={`grid items-baseline gap-x-2 gap-y-0.5 text-sm ${props.compactLegend ? "col-span-full grid-cols-subgrid" : "grid-cols-[0.75rem_minmax(0,1fr)_auto]"}`}
               >
                 <span
                   aria-hidden="true"
@@ -76,12 +78,12 @@ export const SpendingDonut = (props: SpendingDonutProps) => {
                 />
                 <span class="min-w-0 break-words font-semibold">{section.name}</span>
                 <span
-                  class={`min-w-0 break-all font-mono text-xs tabular-nums ${props.compactLegend ? "text-right" : "col-start-2 col-end-4 row-start-2"}`}
+                  class={`min-w-0 break-all font-mono tabular-nums ${props.compactLegend ? "text-right" : "col-start-2 col-end-4 row-start-2 text-xs"}`}
                 >
                   {formatAmount(section.spent)}
                 </span>
                 <span
-                  class={`text-right font-mono text-xs tabular-nums text-ink/65 dark:text-white/65 ${props.compactLegend ? "" : "col-start-3 row-start-1"}`}
+                  class={`text-right font-mono tabular-nums text-ink/65 dark:text-white/65 ${props.compactLegend ? "" : "col-start-3 row-start-1 text-xs"}`}
                 >
                   {share(section.spent)}
                 </span>

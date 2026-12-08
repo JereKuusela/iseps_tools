@@ -21,10 +21,34 @@ type SpendingReportProps = {
   formatAmount: (value: number) => string
 }
 
+const ReportSwitch = (props: { label: string; checked: boolean; onChange: (checked: boolean) => void }) => (
+  <label class="inline-flex cursor-pointer items-center gap-2 text-xs">
+    <span>{props.label}</span>
+    <input
+      type="checkbox"
+      role="switch"
+      checked={props.checked}
+      onChange={(event) => props.onChange(event.currentTarget.checked)}
+      class="peer sr-only"
+    />
+    <span
+      aria-hidden="true"
+      class="relative h-5 w-9 shrink-0 rounded-full bg-ink/25 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-accent peer-checked:after:translate-x-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand dark:bg-white/25"
+    />
+  </label>
+)
+
 export const SpendingReport = (props: SpendingReportProps) => {
   const [sort, setSort] = createSignal<SpendingReportSort | null>(null)
   const [groupBySection, setGroupBySection] = createSignal(true)
-  const chartSlices = createMemo(() => getSpendingChartSlices(props.report))
+  const [onlySections, setOnlySections] = createSignal(false)
+  const chartSlices = createMemo(() => {
+    const report = props.report
+    if (!onlySections()) return getSpendingChartSlices(report)
+    return report.total > 0
+      ? report.sections.filter((section) => section.spent > 0).sort((left, right) => right.spent - left.spent)
+      : report.sections
+  })
   const displayedSections = createMemo(() =>
     groupBySection()
       ? props.report.sections
@@ -58,26 +82,18 @@ export const SpendingReport = (props: SpendingReportProps) => {
       disabled={props.disabled}
       trigger={<ChartPie size={18} aria-hidden="true" />}
     >
-      <SpendingDonut sections={chartSlices()} currency={props.currency} compactLegend />
+      <SpendingDonut
+        sections={chartSlices()}
+        currency={props.currency}
+        compactLegend
+        legendControl={<ReportSwitch label="Only sections" checked={onlySections()} onChange={setOnlySections} />}
+      />
       <div class="mb-2 mt-5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
           <h3 class="text-sm font-bold">Upgrades</h3>
           <Tooltip raw content="Click a column header to sort upgrades." />
         </div>
-        <label class="flex cursor-pointer items-center gap-2 text-xs">
-          <span>Group by section</span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={groupBySection()}
-            onChange={(event) => setGroupBySection(event.currentTarget.checked)}
-            class="peer sr-only"
-          />
-          <span
-            aria-hidden="true"
-            class="relative h-5 w-9 shrink-0 rounded-full bg-ink/25 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-accent peer-checked:after:translate-x-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand dark:bg-white/25"
-          />
-        </label>
+        <ReportSwitch label="Group by section" checked={groupBySection()} onChange={setGroupBySection} />
       </div>
       <Show
         when={props.report.sections.some((section) => section.rows.some((row) => row.level > 0))}

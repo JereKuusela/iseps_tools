@@ -19,23 +19,38 @@ export type SpendingReport = {
   total: number
 }
 
-const MAX_STANDOUTS = 10
+const MAX_CHART_SLICES = 8
 const MIN_STANDOUT_GAP = 0.01
+const MIN_STANDOUT_SHARE = 0.01
 
 export const getSpendingChartSlices = (report: SpendingReport) => {
   if (report.total <= 0) return report.sections
 
   const sections = report.sections.filter((section) => section.spent > 0)
+  const remainingByGroup = new Map<string, number>()
   const candidates = sections
-    .flatMap((section) => section.rows.filter((row) => row.spent > 0))
+    .flatMap((section) => {
+      const purchased = section.rows.filter((row) => row.spent > 0)
+      remainingByGroup.set(section.id, purchased.length)
+      return purchased
+    })
     .sort((left, right) => right.spent - left.spent)
 
   const isNearTie = (higher: SpendingReportRow, lower: SpendingReportRow) =>
     higher.spent - lower.spent < higher.spent * MIN_STANDOUT_GAP
   const selected = new Set<SpendingReportRow>()
-  for (const [index, row] of candidates.slice(0, MAX_STANDOUTS).entries()) {
+  const minimumSpent = report.total * MIN_STANDOUT_SHARE
+  let sliceCount = sections.length
+  for (const [index, row] of candidates.entries()) {
+    if (row.spent < minimumSpent) break
     const lower = candidates[index + 1]
     if (lower && isNearTie(row, lower)) break
+    const remaining = remainingByGroup.get(row.group) ?? 0
+    if (remaining > 1) {
+      if (sliceCount >= MAX_CHART_SLICES) break
+      sliceCount += 1
+    }
+    remainingByGroup.set(row.group, remaining - 1)
     selected.add(row)
   }
 

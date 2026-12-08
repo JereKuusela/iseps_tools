@@ -40,7 +40,23 @@ describe("getSpendingChartSlices", () => {
     expect(getSpendingChartSlices(empty)).toEqual(empty.sections)
   })
 
-  it("caps individual standouts at ten without counting category remainders", () => {
+  it("keeps upgrades at exactly one percent and groups smaller upgrades", () => {
+    const upgrades = [980, 10, 9, 1].map((spent, index) => ({
+      ...rows[0],
+      id: `upgrade-${index}`,
+      spent,
+    }))
+    const report = buildSpendingReport(upgrades, groups)
+    const slices = getSpendingChartSlices(report)
+
+    expect(slices.map(({ id, spent }) => [id, spent])).toEqual([
+      ["upgrade-0", 980],
+      ["upgrade-1", 10],
+      ["output", 10],
+    ])
+  })
+
+  it("caps the chart at eight slices including category remainders", () => {
     const upgrades = Array.from({ length: 12 }, (_, index) => ({
       ...rows[0],
       id: `upgrade-${index}`,
@@ -50,9 +66,9 @@ describe("getSpendingChartSlices", () => {
     const report = buildSpendingReport(upgrades, groups)
     const slices = getSpendingChartSlices(report)
 
-    expect(slices).toHaveLength(12)
+    expect(slices).toHaveLength(8)
     expect(slices.filter((slice) => slice.id.startsWith("upgrade-")).map((slice) => slice.id)).toEqual(
-      upgrades.slice(0, 10).map((row) => row.id),
+      upgrades.slice(0, 6).map((row) => row.id),
     )
     expect(slices.reduce((sum, slice) => sum + slice.spent, 0)).toBe(report.total)
   })
@@ -75,8 +91,8 @@ describe("getSpendingChartSlices", () => {
     expect(slices.reduce((sum, slice) => sum + slice.spent, 0)).toBe(report.total)
   })
 
-  it("does not single out the tenth upgrade when the eleventh is a near-tie", () => {
-    const upgrades = [200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 109.5].map((spent, index) => ({
+  it("does not single out the eighth upgrade when the ninth is a near-tie", () => {
+    const upgrades = [200, 190, 180, 170, 160, 150, 140, 130, 129.5, 110, 109.5].map((spent, index) => ({
       ...rows[0],
       id: `upgrade-${index}`,
       spent,
@@ -84,8 +100,8 @@ describe("getSpendingChartSlices", () => {
     const report = buildSpendingReport(upgrades, groups)
     const slices = getSpendingChartSlices(report)
 
-    expect(slices[0]).toEqual({ id: "output", name: "Output (other)", spent: 219.5 })
-    expect(slices.slice(1).map((slice) => slice.id)).toEqual(upgrades.slice(0, 9).map((row) => row.id))
+    expect(slices[0]).toEqual({ id: "output", name: "Output (other)", spent: 479 })
+    expect(slices.slice(1).map((slice) => slice.id)).toEqual(upgrades.slice(0, 7).map((row) => row.id))
   })
 })
 
