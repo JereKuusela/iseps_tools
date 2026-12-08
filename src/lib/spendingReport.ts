@@ -19,6 +19,42 @@ export type SpendingReport = {
   total: number
 }
 
+const MAX_STANDOUTS = 10
+const MIN_STANDOUT_GAP = 0.01
+
+export const getSpendingChartSlices = (report: SpendingReport) => {
+  if (report.total <= 0) return report.sections
+
+  const sections = report.sections.filter((section) => section.spent > 0)
+  const candidates = sections
+    .flatMap((section) => section.rows.filter((row) => row.spent > 0))
+    .sort((left, right) => right.spent - left.spent)
+
+  const isNearTie = (higher: SpendingReportRow, lower: SpendingReportRow) =>
+    higher.spent - lower.spent < higher.spent * MIN_STANDOUT_GAP
+  const selected = new Set<SpendingReportRow>()
+  for (const [index, row] of candidates.slice(0, MAX_STANDOUTS).entries()) {
+    const lower = candidates[index + 1]
+    if (lower && isNearTie(row, lower)) break
+    selected.add(row)
+  }
+
+  const chartSlices = sections.flatMap<Pick<SpendingReportSection, "id" | "name" | "spent">>((section) => {
+    const standouts = section.rows.filter((row) => selected.has(row))
+    if (standouts.length === 0) return [section]
+
+    const remaining = section.rows.reduce((sum, row) => sum + (selected.has(row) ? 0 : row.spent), 0)
+    const slices = standouts.map((row) => ({
+      id: row.id,
+      name: `${section.name}: ${row.name}`,
+      spent: row.spent,
+    }))
+    if (remaining > 0) slices.push({ id: section.id, name: `${section.name} (other)`, spent: remaining })
+    return slices
+  })
+  return chartSlices.sort((left, right) => right.spent - left.spent)
+}
+
 export type SpendingReportSort = {
   column: "name" | "level" | "spent"
   direction: "ascending" | "descending"

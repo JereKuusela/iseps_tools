@@ -1,11 +1,27 @@
 import { createMemo, For } from "solid-js"
 
-const COLORS = ["#0d9488", "#3b82f6", "#d97706", "#e11d48"]
+const COLORS = [
+  "#0d9488",
+  "#3b82f6",
+  "#d97706",
+  "#e11d48",
+  "#7c3aed",
+  "#4d7c0f",
+  "#933b20",
+  "#475569",
+  "#be185d",
+  "#0e7490",
+  "#854d0e",
+  "#4338ca",
+  "#166534",
+  "#a21caf",
+]
+const formatAmount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format
 
 type SpendingDonutProps = {
   sections: { id: string; name: string; spent: number }[]
   currency: string
-  formatAmount: (value: number) => string
+  compactLegend?: boolean
 }
 
 export const SpendingDonut = (props: SpendingDonutProps) => {
@@ -26,34 +42,48 @@ export const SpendingDonut = (props: SpendingDonutProps) => {
 
   return (
     <figure
-      aria-label={`Spending by section in ${props.currency}`}
+      aria-label={`Spending breakdown in ${props.currency}`}
       class="grid items-center gap-5 sm:grid-cols-[14rem_minmax(0,1fr)]"
     >
       <div class="relative mx-auto h-56 w-56 max-w-full rounded-full" style={{ background: background() }}>
         <div class="absolute inset-[18%] flex flex-col items-center justify-center rounded-full bg-white px-2 text-center dark:bg-[#182538]">
           <span class="text-xs text-ink/65 dark:text-white/65">Total spent</span>
           <span
-            class={`my-1 w-full break-words font-mono font-semibold text-accent dark:text-[#8ce3ff] ${props.formatAmount(total()).length > 12 ? "text-xs" : "text-base"}`}
+            class={`my-1 w-full break-words font-mono font-semibold text-accent dark:text-[#8ce3ff] ${formatAmount(total()).length > 12 ? "text-xs" : "text-base"}`}
           >
-            {props.formatAmount(total())}
+            {formatAmount(total())}
           </span>
           <span class="text-xs text-ink/65 dark:text-white/65">{props.currency}</span>
         </div>
       </div>
       <figcaption class="min-w-0">
-        <ul class="grid gap-3">
+        <ul
+          class={
+            props.compactLegend
+              ? "grid grid-cols-[0.75rem_minmax(0,1fr)_fit-content(32%)_auto] gap-x-2 gap-y-1.5"
+              : "grid gap-3"
+          }
+        >
           <For each={props.sections}>
             {(section, index) => (
-              <li class="grid grid-cols-[0.75rem_minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 text-sm">
+              <li
+                class={`grid items-baseline gap-x-2 gap-y-0.5 ${props.compactLegend ? "col-span-full grid-cols-subgrid text-xs" : "grid-cols-[0.75rem_minmax(0,1fr)_auto] text-sm"}`}
+              >
                 <span
                   aria-hidden="true"
                   class="h-3 w-3 self-center rounded-sm"
                   style={{ "background-color": COLORS[index() % COLORS.length] }}
                 />
-                <span class="break-words font-semibold">{section.name}</span>
-                <span class="text-right font-mono text-xs text-ink/65 dark:text-white/65">{share(section.spent)}</span>
-                <span class="col-start-2 col-end-4 break-all font-mono text-xs tabular-nums">
-                  {props.formatAmount(section.spent)}
+                <span class="min-w-0 break-words font-semibold">{section.name}</span>
+                <span
+                  class={`min-w-0 break-all font-mono text-xs tabular-nums ${props.compactLegend ? "text-right" : "col-start-2 col-end-4 row-start-2"}`}
+                >
+                  {formatAmount(section.spent)}
+                </span>
+                <span
+                  class={`text-right font-mono text-xs tabular-nums text-ink/65 dark:text-white/65 ${props.compactLegend ? "" : "col-start-3 row-start-1"}`}
+                >
+                  {share(section.spent)}
                 </span>
               </li>
             )}

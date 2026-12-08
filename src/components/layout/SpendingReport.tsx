@@ -3,6 +3,7 @@ import ArrowUp from "lucide-solid/icons/arrow-up"
 import ChartPie from "lucide-solid/icons/chart-pie"
 import { createMemo, createSignal, For, Show } from "solid-js"
 import {
+  getSpendingChartSlices,
   sortSpendingRows,
   type SpendingReport as SpendingReportData,
   type SpendingReportSort,
@@ -23,6 +24,7 @@ type SpendingReportProps = {
 export const SpendingReport = (props: SpendingReportProps) => {
   const [sort, setSort] = createSignal<SpendingReportSort | null>(null)
   const [groupBySection, setGroupBySection] = createSignal(true)
+  const chartSlices = createMemo(() => getSpendingChartSlices(props.report))
   const displayedSections = createMemo(() =>
     groupBySection()
       ? props.report.sections
@@ -56,7 +58,7 @@ export const SpendingReport = (props: SpendingReportProps) => {
       disabled={props.disabled}
       trigger={<ChartPie size={18} aria-hidden="true" />}
     >
-      <SpendingDonut sections={props.report.sections} currency={props.currency} formatAmount={props.formatAmount} />
+      <SpendingDonut sections={chartSlices()} currency={props.currency} compactLegend />
       <div class="mb-2 mt-5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
           <h3 class="text-sm font-bold">Upgrades</h3>
