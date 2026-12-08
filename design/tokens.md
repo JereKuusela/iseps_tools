@@ -14,6 +14,7 @@ Combination of various guides.
 
 - Output gives 1% additive boost until 1000 levels, then 1% multiplicative boost until maxed at 1800 levels.
   - Early levels after 1000 are more valuable than before 1001.
+  - Long-term score bridges the cheaper levels before 1000 and the best-average end level after 1000, so recommendations don't stop at 1000.
   - Regular upgrade scores retain the guide target scale, averaging immediate and long-term estimates where applicable.
 - Resource Supplies give 2 seconds of extra production time per level per claim. Cash has 240 levels; other available resources have 95.
 - BB-Bot gives 1% additive boost per level. Cash has 200% baseline, others start from 100%. Cash has 400 levels, others have 150 levels.

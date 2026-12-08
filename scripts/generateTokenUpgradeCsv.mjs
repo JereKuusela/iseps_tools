@@ -98,8 +98,8 @@ const getPriorityForOutputLevel = (targets, level) => {
   return Math.max(0, 1 - decay)
 }
 
-// First level <= 1000 whose per-cost is beaten by the best average of buying through to some level > 1000.
-const findBridgeStart = (perCost) => {
+// First level <= 1000 whose per-cost is beaten by the best average of buying through to some level > 1000; end is that best level.
+const findBridge = (perCost) => {
   const maxLevel = perCost.length - 1
   if (maxLevel < 1001) return null
 
@@ -111,8 +111,15 @@ const findBridgeStart = (perCost) => {
     if (!(perCost[level] < perCost[1001])) continue
 
     let best = average(level, 1001)
-    for (let end = 1002; end <= maxLevel; end += 1) best = Math.max(best, average(level, end))
-    if (best > perCost[level]) return level
+    let bestEnd = 1001
+    for (let end = 1002; end <= maxLevel; end += 1) {
+      const candidate = average(level, end)
+      if (candidate > best) {
+        best = candidate
+        bestEnd = end
+      }
+    }
+    if (best > perCost[level]) return { start: level, end: bestEnd }
   }
 
   return null
@@ -196,7 +203,7 @@ const getOutputCurve = (upgrade) => {
   for (let level = 1001; level <= upgrade.maxLevel; level += 1) {
     matchLevels[level] = findClosestOutputLevelByPerCost(perCost[level], perCost)
   }
-  const curve = { perCost, matchLevels, bridgeStart: findBridgeStart(perCost) }
+  const curve = { perCost, matchLevels, bridge: findBridge(perCost) }
   outputCurveCache.set(key, curve)
   return curve
 }
@@ -205,7 +212,7 @@ for (const upgrade of upgrades) {
   if (upgrade.group !== "output") continue
 
   const targets = resourceTargetMap.get(upgrade.resource) ?? []
-  const { perCost, matchLevels, bridgeStart } = getOutputCurve(upgrade)
+  const { perCost, matchLevels, bridge } = getOutputCurve(upgrade)
   const priority = [0]
   for (let level = 1; level <= upgrade.maxLevel; level += 1) {
     priority[level] = getPriorityForOutputLevel(targets, level)
@@ -220,7 +227,7 @@ for (const upgrade of upgrades) {
     upgrade,
     buildRows(upgrade, (level) => {
       const longTermPriority =
-        bridgeStart != null && level >= bridgeStart && level <= 1000 ? priority[bridgeStart] : priority[level]
+        bridge != null && level >= bridge.start && level <= bridge.end ? priority[bridge.start] : priority[level]
       if (upgrade.id === "output.alpha") {
         alphaScores.push(((priority[level] + longTermPriority) * TERM_OUTPUT_MULTIPLIER) / 2)
       }

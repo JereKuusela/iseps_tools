@@ -65,7 +65,12 @@ describe("generateTokenUpgradeCsv", () => {
 
     const valueByKey = readOutputValueByKey()
     expect(valueByKey.get("output.cash:1000")).toBe((344_400_000 + 444_300_000) / 2)
-    expect(valueByKey.get("output.cash:1001")).toBe(343_300_000)
+    expect(valueByKey.get("output.cash:1001")).toBe(393_800_000)
+  })
+
+  it("keeps the bridge score across level 1000 for Ixion", () => {
+    const valueByKey = readOutputValueByKey()
+    expect(valueByKey.get("output.ixion:1001")!).toBeGreaterThan(valueByKey.get("output.ixion:1000")! * 0.95)
   })
 
   it("keeps output values about equal at early target levels before long-term adjustments", () => {

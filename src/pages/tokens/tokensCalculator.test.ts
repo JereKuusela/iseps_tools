@@ -468,6 +468,22 @@ describe("calculateTokenRecommendations", () => {
     expect((row?.nextLevel ?? 0) > 1001).toBe(true)
   })
 
+  it("does not stop Ixion at level 1000 with 1000 tokens per step", async () => {
+    const data = await loadTokenData()
+    const result = calculateTokenRecommendations(
+      {
+        ...baseInput,
+        enabled: Object.fromEntries(data.upgrades.map(({ id }) => [id, id === "output.ixion" || id === "output.cash"])),
+        unlockedParticle: "ixion",
+        outputLevelsByResource: { ixion: "900", cash: "1700" },
+        tokensPerStep: "1000",
+      },
+      data,
+    )
+
+    expect(result.best?.nextLevel ?? 0).toBeGreaterThan(1000)
+  })
+
   it("merges sequential top recommendations but keeps first-step value", () => {
     const result = calculateTokenRecommendations(baseInput, testData)
 
