@@ -16,7 +16,7 @@ import {
 } from "../../shared/storageKeys"
 import { calculateExponentIncreaseMultipliers, calculateTotalPremiumMultiplier } from "../../shared/zatCalculator"
 import { planAutoBuy, type AutoBuyPlan } from "./kaiperAutoBuy"
-import { kappaExponentFromRules, reducerLog10 } from "./kaiperCalculator"
+import { kappaExponentFromRules } from "./kaiperCalculator"
 import { KAIPER_DATA, KAPPA_EXPONENT_RULES, KAPPA_PREMIUM_RULES } from "./kaiperData"
 import { buildKaiperRows, levelKey, type KaiperRow } from "./kaiperRows"
 
@@ -77,12 +77,6 @@ const createKaiperContext = () => {
   const podLevels = createMemo(() =>
     KAIPER_DATA.genesisPod.reduce((sum, pod) => sum + (levels()[levelKey.pod(pod.particle)] ?? 0), 0),
   )
-
-  const reducerLog10s = createMemo(() => ({
-    amps: reducerLog10(KAIPER_DATA.reducers.amps, reducers()),
-    podAndDc: reducerLog10(KAIPER_DATA.reducers.podAndDc, reducers()),
-    sequencing: reducerLog10(KAIPER_DATA.reducers.sequencing, reducers()),
-  }))
 
   const autoExponent = createMemo(
     () =>
@@ -203,7 +197,6 @@ const createKaiperContext = () => {
     levels,
     setLevel,
     autoExponent,
-    reducerLog10s,
     totalExponent,
     premiumMultiplier,
     exponentGains,

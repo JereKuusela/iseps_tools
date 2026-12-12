@@ -33,7 +33,7 @@ describe("brute-force baseline", () => {
 })
 
 describe("calculateBuild vs brute force", () => {
-  it("reaches the optimal score for every fill from 1 to 70", () => {
+  it("reaches the optimal score for every fill from 1 to 80", () => {
     const gaps = rows.filter((row) => {
       const built = calculateBuild(getNonAdvancedInput(row.fills), emptyCruiseNodeLevels())
       return built.score < row.optimalScore * (1 - 1e-9) || getSpentPoints(built.levels) > row.totalPoints

@@ -155,6 +155,40 @@ export const NumberField = (props: NumberFieldProps) => {
     props.onInput(normalized)
   }
 
+  const replaceNumberSuffix = (event: InputEvent & { currentTarget: HTMLInputElement }) => {
+    if (!event.cancelable || event.isComposing || event.inputType !== "insertText") return
+    const separator = event.data === "," ? "." : event.data
+    if (separator !== "." && separator !== "e" && separator !== "E") return
+
+    const input = event.currentTarget
+    const cursor = input.selectionStart
+    if (cursor === null || cursor !== input.selectionEnd) return
+
+    const value = input.value
+    const exponentIndex = value.search(/[eE]/)
+    const mantissa = exponentIndex === -1 ? value : value.slice(0, exponentIndex)
+    const decimalIndex = mantissa.indexOf(".")
+    const separatorIndex = separator === "." ? decimalIndex : exponentIndex
+    if (separatorIndex === -1) return
+
+    let prefix = value.slice(0, Math.min(cursor, separatorIndex))
+    const preserved = separator === "." && exponentIndex !== -1 ? value.slice(exponentIndex) : ""
+    if (!/\d/.test(prefix)) {
+      if (separator !== ".") {
+        prefix = mantissa
+      } else if (preserved) {
+        prefix = mantissa.slice(0, decimalIndex).replace(/^([+-]?)$/, "$10")
+      }
+    }
+    const next = `${prefix}${separator}${preserved}`
+    if (!isValidNumberishInput(next)) return
+
+    event.preventDefault()
+    props.onInput(next)
+    const nextCursor = prefix.length + 1
+    input.setSelectionRange(nextCursor, nextCursor)
+  }
+
   return (
     <TextField.Root value={props.value} onChange={onChange} class="grid gap-1.5">
       <div
@@ -179,6 +213,7 @@ export const NumberField = (props: NumberFieldProps) => {
               autocorrect="off"
               spellcheck={false}
               placeholder={props.placeholder}
+              on:beforeinput={replaceNumberSuffix}
               onKeyDown={blurOnEnterOrEscape}
               class={TEXT_INPUT_CLASS}
             />

@@ -11,7 +11,7 @@ import {
 import { getTotalPointsFromPrestiges } from "../src/pages/cruise/cruiseCalculator"
 import { emptyCruiseNodeLevels } from "../src/pages/cruise/cruiseTypes"
 
-const MAX_FILLS = 70
+const MAX_FILLS = 80
 const outputPath = resolve(import.meta.dirname, "..", "data", "cruise_optimal_builds.csv")
 
 // Run with: $env:GENERATE_CRUISE_BASELINE=1; npx vitest run scripts/generateCruiseOptimalCsv.test.ts
