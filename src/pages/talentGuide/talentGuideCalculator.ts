@@ -16,7 +16,7 @@ const ROW6_MAX_LP = 300
 const ROW6_ORDER = ["IC6-1", "PP6-1", "IC6-3", "PP6-3", "IC6-2", "PP6-2"]
 const CASH_ROW6_ORDER = ["IC6-1", "IC6-2", "PP6-2", "PP6-1", "IC6-3", "PP6-3"]
 const EXTRA_ORDER = ["PP1-1", "PP2-1", "PP3-1", "IC2-2", "IC2-3", "IC3-3"]
-const G_CORP_ZEROED = new Set(["PP1-1", "PP2-1"])
+const G_CORP_DEPRIORITIZED = new Set(["PP1-1", "PP2-1"])
 const G_RUN_WEIGHT_MULTIPLIER = 10
 const G_RUN_BOOSTED = new Set(["PP5-2", "IC5-1", "IC5-2"])
 const SKIPPED_ROW6_NON_SE = new Set(["IC6-3", "PP6-3"])
@@ -97,9 +97,11 @@ const distribute = (pool: number, shares: Share[]) => {
   return result
 }
 
+export const canMaxGCorp = (se: number) => se < 100
+
 export const getRow5Weights = (input: Pick<TalentInput, "se" | "lp" | "gCorpMaxed" | "perks" | "run">) => {
   const { se, lp, gCorpMaxed, perks, run } = input
-  const gCorpDivisor = gCorpMaxed ? (lp >= 610 ? 1.3 : 4) : 1
+  const gCorpDivisor = gCorpMaxed && canMaxGCorp(se) ? (lp >= 610 ? 1.3 : 4) : 1
   const emblemPerks = ["B7", "O7", "Y7"].filter((perk) => perks.has(perk)).length
 
   const weights: Record<string, number> = {
@@ -187,8 +189,9 @@ const computeLevels = (input: TalentInput, se: number, lp: number): TalentLevels
   }
 
   // The G-Corp tick lowers PP1-1 and PP2-1 targets, but PP1-1 never drops below its base level.
+  const gCorpMaxed = input.gCorpMaxed && canMaxGCorp(se)
   for (const id of EXTRA_ORDER) {
-    const target = input.gCorpMaxed && G_CORP_ZEROED.has(id) ? 0 : (extras[id] ?? 0)
+    const target = gCorpMaxed && G_CORP_DEPRIORITIZED.has(id) ? 0 : (extras[id] ?? 0)
     const take = Math.min(Math.max(0, target - (levels[id] ?? 0)), pool)
     levels[id] = (levels[id] ?? 0) + take
     pool -= take
@@ -197,9 +200,29 @@ const computeLevels = (input: TalentInput, se: number, lp: number): TalentLevels
   const row5Total = pool + row5Defs.reduce((sum, def) => sum + (levels[def.id] ?? 0), 0)
   const row5 = distribute(
     row5Total,
-    row5Defs.map((def) => ({ id: def.id, weight: weights[def.id] ?? 0, cap: def.max, min: Math.max(row5Floors[def.id] ?? 0, levels[def.id] ?? 0) })),
+    row5Defs.map((def) => ({
+      id: def.id,
+      weight: weights[def.id] ?? 0,
+      cap: def.max,
+      min: Math.max(row5Floors[def.id] ?? 0, levels[def.id] ?? 0),
+    })),
   )
-  for (const def of row5Defs) levels[def.id] = row5[def.id] ?? 0
+  pool = row5Total
+  for (const def of row5Defs) {
+    const level = row5[def.id] ?? 0
+    levels[def.id] = level
+    pool -= level
+  }
+
+  if (gCorpMaxed) {
+    for (const id of G_CORP_DEPRIORITIZED) {
+      const current = levels[id] ?? 0
+      const max = talentDefById.get(id)?.max ?? current
+      const take = Math.min(max - current, pool)
+      levels[id] = current + take
+      pool -= take
+    }
+  }
 
   return levels
 }

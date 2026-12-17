@@ -2,7 +2,12 @@ import { createContext, createMemo, createSignal, type ParentProps, useContext }
 import { createSyncedSignal } from "../../lib/persistedSignal"
 import { parseNumberish } from "../../lib/parseNumber"
 import { perkDataBundle } from "../../shared/perkContext"
-import { computeTalentAllocation, type TalentAllocation, type TalentRunType } from "./talentGuideCalculator"
+import {
+  canMaxGCorp,
+  computeTalentAllocation,
+  type TalentAllocation,
+  type TalentRunType,
+} from "./talentGuideCalculator"
 import { SHARED_SE_KEY } from "../../shared/storageKeys"
 import { talentDefs } from "./talentGuideData"
 
@@ -21,7 +26,7 @@ type TalentGuideContextValue = {
   setSe: (next: string) => string
   lp: () => string
   setLp: (next: string) => string
-  gCorpMaxed: () => boolean
+  gCorpMaxed: () => boolean | undefined
   setGCorpMaxed: (next: boolean) => boolean
   allocation: () => TalentAllocation
   previousLabel: () => string | undefined
@@ -56,8 +61,10 @@ export const TalentGuideProvider = (props: ParentProps) => {
   const [se, setSeRaw] = createSyncedSignal(SHARED_SE_KEY, "1")
   const [runType, setRunType] = createSyncedSignal<TalentRunType>("talent.guide.runType", "se")
   const [lp, setLpRaw] = createSyncedSignal("talent.guide.lp", "100")
-  const [gCorpMaxed, setGCorpMaxed] = createSyncedSignal("talent.guide.gCorpMaxed", false)
+  const [savedGCorpMaxed, setGCorpMaxed] = createSyncedSignal("talent.guide.gCorpMaxed", false)
   const [lastEdited, setLastEdited] = createSignal<"se" | "lp">("lp")
+  const parsedSe = createMemo(() => Math.max(1, Math.floor(parseNumberish(se())) || 1))
+  const gCorpMaxed = () => (canMaxGCorp(parsedSe()) ? savedGCorpMaxed() : undefined)
 
   const setSe = (next: string) => {
     setLastEdited("se")
@@ -69,20 +76,20 @@ export const TalentGuideProvider = (props: ParentProps) => {
   }
 
   const allocation = createMemo(() => {
-    const seValue = Math.max(1, Math.floor(parseNumberish(se())) || 1)
+    const seValue = parsedSe()
     const lpValue = Math.max(0, Math.floor(parseNumberish(lp())) || 0)
     return computeTalentAllocation({
       run: runType(),
       se: seValue,
       lp: lpValue,
-      gCorpMaxed: gCorpMaxed(),
+      gCorpMaxed: savedGCorpMaxed(),
       perks: perksForSe(runType(), seValue),
     })
   })
 
   // Compares against one step back on whichever input was edited last.
   const previous = createMemo(() => {
-    const seValue = Math.max(1, Math.floor(parseNumberish(se())) || 1)
+    const seValue = parsedSe()
     const lpValue = Math.max(0, Math.floor(parseNumberish(lp())) || 0)
     if (lastEdited() === "se") {
       return seValue > 1
@@ -101,7 +108,7 @@ export const TalentGuideProvider = (props: ParentProps) => {
       run: runType(),
       se: seValue,
       lp: before,
-      gCorpMaxed: gCorpMaxed(),
+      gCorpMaxed: savedGCorpMaxed(),
       perks: perksForSe(runType(), seValue),
     }).levels
     const current = allocation().levels

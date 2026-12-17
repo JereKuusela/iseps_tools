@@ -59,12 +59,37 @@ describe("computeTalentAllocation", () => {
   })
 
   it("drops extra PP1-1 and PP2-1 levels and shrinks PP5-2 when G-Corp is maxed", () => {
-    const off = run(128, 200)
-    const on = run(128, 200, true)
+    const off = run(99, 200)
+    const on = run(99, 200, true)
     expect(on.levels["PP1-1"] ?? 0).toBe(0)
     expect(on.levels["PP2-1"] ?? 0).toBe(0)
     expect(on.levels["PP5-2"]).toBeLessThan(off.levels["PP5-2"])
     expect(on.unallocated).toBe(0)
+  })
+
+  it("ignores a maxed G-Corp multiplier from SE 100 onward", () => {
+    for (const se of [100, 128]) {
+      expect(run(se, 200, true)).toEqual(run(se, 200))
+    }
+  })
+
+  it("spends only surplus LP on the deprioritized Gamma talents in a GP run", () => {
+    const input = { run: "grun", se: 99, gCorpMaxed: true, perks: perksAt(99) } as const
+    const limited = computeTalentAllocation({ ...input, lp: 200 })
+    expect(limited.levels["PP1-1"]).toBe(0)
+    expect(limited.levels["PP2-1"]).toBe(0)
+    expect(limited.unallocated).toBe(0)
+
+    const full = computeTalentAllocation({ ...input, lp: 1000 })
+    expect(full.levels["PP1-1"]).toBe(5)
+    expect(full.levels["PP2-1"]).toBe(5)
+    expect(full.levels["PP5-2"]).toBe(100)
+    expect(full.levels["PP6-3"]).toBe(0)
+
+    const almostFull = computeTalentAllocation({ ...input, lp: full.spentPP + full.spentIC - 1 })
+    expect(almostFull.levels["PP1-1"]).toBe(5)
+    expect(almostFull.levels["PP2-1"]).toBe(4)
+    expect(almostFull.unallocated).toBe(0)
   })
 
   it("puts the 48th LP into IC5-2 and never goes negative", () => {

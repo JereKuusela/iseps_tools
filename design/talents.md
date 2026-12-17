@@ -70,4 +70,4 @@ Based on the community guide spreadsheet, see `src/pages/talentGuide/talentCalcu
 - Rows 1-5 budget is `min(LP, 350)`, or `LP - 300` above 650 LP.
 - Row 5 split by weights (PP5-1 needs an Orange perk, PP5-2 Yellow, PP5-3 Purple, IC weights grow with SE), max 100 each.
 - Row 6: from 350 LP, 10 LP per level in order IC6-1, PP6-1, IC6-3, PP6-3, IC6-2, PP6-2. Remainders stay unallocated.
-- If g-corp maxed: PP1-1 and PP2-1 get no extras and PP5-2 weight is divided by 4 (1.3 from 610 LP).
+- If G-Corp is maxed: PP1-1 and PP2-1 get extra levels only after the weighted row 5 split leaves LP unspent. PP5-2 weight is divided by 4 (1.3 from 610 LP).

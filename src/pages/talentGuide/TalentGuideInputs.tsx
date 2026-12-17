@@ -49,17 +49,19 @@ export const TalentGuideInputs = () => {
             min={0}
             step={1}
           />
-          <CheckboxField
-            label={
-              <span class="inline-flex items-center gap-1.5">
-                <ResourceLabel resource="gp">G-Corp</ResourceLabel>
-                <span>multiplier maxed</span>
-              </span>
-            }
-            checked={gCorpMaxed()}
-            onChange={setGCorpMaxed}
-            tooltip="talentGuide.gCorp"
-          />
+          <Show when={gCorpMaxed() !== undefined}>
+            <CheckboxField
+              label={
+                <span class="inline-flex items-center gap-1.5">
+                  <ResourceLabel resource="gp">G-Corp</ResourceLabel>
+                  <span>multiplier maxed</span>
+                </span>
+              }
+              checked={gCorpMaxed() === true}
+              onChange={setGCorpMaxed}
+              tooltip="talentGuide.gCorp"
+            />
+          </Show>
         </div>
       </InfoCard>
 
