@@ -42,9 +42,7 @@ const pageRoutes = [
   { path: ROUTES.settings, component: SettingsPage },
   { path: ROUTES.premiumCrystal, component: PremiumCrystalTokenPage },
   { path: ROUTES.premiumHauler, component: PremiumHaulerMinePage },
-  ...(import.meta.env.DEV
-    ? [{ path: "/dev/guide-notes", component: lazy(() => import("./pages/dev/GuideNotesPage")) }]
-    : []),
+  { path: "/dev/guide-notes", component: lazy(() => import("./pages/dev/GuideNotesPage")) },
   { path: "/*all", component: HomePage },
 ]
 

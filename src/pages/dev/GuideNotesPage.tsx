@@ -17,20 +17,22 @@ const sections = [
 ]
 
 export default function GuideNotesPage() {
-  const [showSource, setShowSource] = createSignal(false)
+  const [showIcons, setShowIcons] = createSignal(true)
 
   return (
     <div class="mx-auto max-w-6xl space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-bold">Guide notes</h1>
-        <label class="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={showSource()}
-            onChange={(event) => setShowSource(event.currentTarget.checked)}
-          />
-          Show source markup
-        </label>
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={showIcons()}
+              onChange={(event) => setShowIcons(event.currentTarget.checked)}
+            />
+            Show icons
+          </label>
+        </div>
       </div>
 
       <div class="grid items-start gap-8 lg:grid-cols-2">
@@ -46,13 +48,8 @@ export default function GuideNotesPage() {
                     <li class="space-y-2 py-3">
                       <h3 class="text-sm font-semibold">{note.label}</h3>
                       <p class="whitespace-pre-wrap text-sm leading-6 text-ink/80 dark:text-white/80">
-                        <ResourceText text={note.text} />
+                        <ResourceText text={note.text} hideIcons={!showIcons()} />
                       </p>
-                      <Show when={showSource()}>
-                        <pre class="whitespace-pre-wrap break-words rounded bg-ink/5 p-2 text-xs dark:bg-white/10">
-                          {note.text}
-                        </pre>
-                      </Show>
                     </li>
                   )}
                 </For>
