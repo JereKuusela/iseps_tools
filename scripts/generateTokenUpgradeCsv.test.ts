@@ -35,7 +35,8 @@ describe("generateTokenUpgradeCsv", () => {
     const anchorEfficiency = (alphaEfficiency(50) + alphaEfficiency(51)) / 2
     const equivalentAlphaLevel = (efficiencyRatio: number) =>
       1 + 100 * (1 / Math.sqrt(anchorEfficiency * efficiencyRatio) - 1)
-    const expectedEarlyAlphaScore = (level: number) => (13 - level / 350) * 100_000_000
+    const stageCount = parseCsvRows(readFileSync(targetsPath, "utf8")).length - 1
+    const expectedEarlyAlphaScore = (level: number) => (stageCount + 1 - level / 350) * 100_000_000
 
     for (const [key, ratio] of [
       ["supplies.crystalBonus:2", 200 / 500],
@@ -64,8 +65,8 @@ describe("generateTokenUpgradeCsv", () => {
     expect(specialRows.every((row) => /^\d+$/.test(row[4]))).toBe(true)
 
     const valueByKey = readOutputValueByKey()
-    expect(valueByKey.get("output.cash:1000")).toBe((344_400_000 + 444_300_000) / 2)
-    expect(valueByKey.get("output.cash:1001")).toBe(393_800_000)
+    expect(valueByKey.get("output.cash:1000")).toBe((944_400_000 + 1_048_100_000) / 2)
+    expect(valueByKey.get("output.cash:1001")).toBe(995_700_000)
   })
 
   it("keeps the bridge score across level 1000 for Ixion", () => {

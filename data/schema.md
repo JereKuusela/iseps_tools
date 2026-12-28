@@ -198,7 +198,9 @@ Resource output target weights used to bias recommendations by progression stage
 - Columns: Resource-specific target weights in this fixed order:
   - `cash`, `alpha`, `beta`, `ceti`, `delta`, `epsilon`, `fenix`, `gamma`, `helion`, `ixion`, `juno`, `kappa`
 - Row order maps to fixed output breakpoints:
-  - 350, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1500, 1600, 1700, 1800
+  - Alpha: 350, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1500, 1600, 1700, 1800
+  - After Alpha is maxed, rows follow Kappa: 1300, 1400, 1500, 1600, 1700, 1800
+- Rows after the 1400 Alpha stage are extrapolated. From Kappa 1100 onward, other particles are set so that 1% Kappa costs about 10× the tokens of 1% particle output at Kappa 1150, dropping linearly to 8× at Kappa 1800 (Delta +30, Gamma +50, Ixion +15 levels).
 
 ## techs.json
 
