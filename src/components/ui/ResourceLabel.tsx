@@ -3,9 +3,18 @@ import { resourceTextOnly } from "../../lib/resourceDisplay"
 
 const resourceIcons = import.meta.glob<string>("../../assets/resources/*.webp", { eager: true, import: "default" })
 
-export const ResourceLabel = (props: { resource?: string; children: string; showText?: boolean }) => (
+export const ResourceLabel = (props: {
+  resource?: string
+  children: string
+  showText?: boolean
+  textOnly?: boolean
+}) => (
   <Show
-    when={!resourceTextOnly() && props.resource && resourceIcons[`../../assets/resources/${props.resource}.webp`]}
+    when={
+      !(props.textOnly ?? resourceTextOnly()) &&
+      props.resource &&
+      resourceIcons[`../../assets/resources/${props.resource}.webp`]
+    }
     fallback={props.children}
   >
     {(src) => (

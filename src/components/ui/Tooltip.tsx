@@ -1,5 +1,6 @@
 import * as KTooltip from "@kobalte/core/tooltip"
 import { For, batch, createEffect, createSignal, type ParentProps } from "solid-js"
+import { tooltipsTextOnly } from "../../lib/resourceDisplay"
 import { getTooltip, TooltipKey } from "../../lib/tooltips"
 import { ResourceText } from "./ResourceText"
 
@@ -89,7 +90,7 @@ export const Tooltip = (props: TooltipProps) => {
             {(line, index) => (
               <p>
                 {props.resourceIcons && index() > 0 ? (
-                  <ResourceText text={line} compactLists={props.compactResourceLists} />
+                  <ResourceText text={line} compactLists={props.compactResourceLists} textOnly={tooltipsTextOnly()} />
                 ) : (
                   line
                 )}

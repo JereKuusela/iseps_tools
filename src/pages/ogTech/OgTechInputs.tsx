@@ -230,7 +230,14 @@ export const OgTechInputs = () => {
 
       <InfoCard title={cycleTitle()} closable>
         <div class="grid gap-1">
-          <NumberField label="Progression" value={og.statusAmount()} onInput={og.setStatusAmount} min={0} step={0.01} />
+          <NumberField
+            label="Progression"
+            value={og.statusAmount()}
+            onInput={og.setStatusAmount}
+            min={0}
+            step={0.01}
+            tooltip="og.cycleProgression"
+          />
           <CheckboxField
             label="Automatically progress from buys"
             checked={og.statusAutoIncrement()}

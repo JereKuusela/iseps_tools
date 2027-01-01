@@ -17,6 +17,7 @@
   "og.junoKappaBundle": "Premium bundle adding +100% additive multiplier.",
   "og.junoTokens": "Token amount contributes to your premium multiplier.",
   "og.zagreusCycles": "Zagreus significantly affects tech values.<br>Higher cycle levels make cheaper techs more valuable.",
+  "og.cycleProgression": "Current amount of Zagreus Project advancement status.",
   "og.sharesPercent": "Shares percent converted to guide share amount at 0.05 per unit.",
   "og.exponent": "Juno exponent slightly affects tech values.<br>It also reduces the relative value of exponent boosts.",
   "og.extraExponent": "Exponent can be manually adjusted if needed.<br>For example when some boost is missing from this site.",

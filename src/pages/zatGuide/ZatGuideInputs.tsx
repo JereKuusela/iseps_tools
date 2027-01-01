@@ -3,6 +3,7 @@ import { InfoCard } from "../../components/layout/contentBlocks"
 import { DecimalField, IntegerField, SelectField } from "../../components/ui/formControls"
 import { ResourceLabel } from "../../components/ui/ResourceLabel"
 import { ResourceText } from "../../components/ui/ResourceText"
+import { notesTextOnly } from "../../lib/resourceDisplay"
 import { RunTypeOption } from "../../components/ui/RunTypeOption"
 import type { GuideRunType } from "./zatGuideTypes"
 import { useZatGuideContext } from "./zatGuideContext"
@@ -135,7 +136,7 @@ export const ZatGuideInputs = () => {
         {(note) => (
           <InfoCard title="Notes">
             <p class="text-sm leading-6 text-ink/80 dark:text-white/80 whitespace-pre-wrap">
-              <ResourceText text={note()} />
+              <ResourceText text={note()} textOnly={notesTextOnly()} />
             </p>
           </InfoCard>
         )}
@@ -143,7 +144,7 @@ export const ZatGuideInputs = () => {
 
       <InfoCard title="Node info">
         <p class="text-sm leading-6 text-ink/75 dark:text-white/75 whitespace-pre-wrap">
-          <ResourceText text={nodeInfo()} />
+          <ResourceText text={nodeInfo()} textOnly={notesTextOnly()} />
         </p>
       </InfoCard>
 

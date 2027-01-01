@@ -2,6 +2,7 @@ import { For, Show } from "solid-js"
 import { InfoCard } from "../../components/layout/contentBlocks"
 import { IntegerField, SelectField } from "../../components/ui/formControls"
 import { ResourceText } from "../../components/ui/ResourceText"
+import { notesTextOnly } from "../../lib/resourceDisplay"
 import { RunTypeOption } from "../../components/ui/RunTypeOption"
 import type { PerkRunType } from "../../shared/perkContext"
 import { usePerkGuideContext } from "./perkGuideContext"
@@ -62,7 +63,7 @@ export const PerkGuideInputs = () => {
         <Show when={selectedEntry()!.notes}>
           <InfoCard title="Useful notes">
             <p class="text-sm leading-6 text-ink/80 dark:text-white/80 whitespace-pre-wrap">
-              <ResourceText text={selectedEntry()!.notes} />
+              <ResourceText text={selectedEntry()!.notes} textOnly={notesTextOnly()} />
             </p>
           </InfoCard>
         </Show>

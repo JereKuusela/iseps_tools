@@ -48,7 +48,7 @@ export default function GuideNotesPage() {
                     <li class="space-y-2 py-3">
                       <h3 class="text-sm font-semibold">{note.label}</h3>
                       <p class="whitespace-pre-wrap text-sm leading-6 text-ink/80 dark:text-white/80">
-                        <ResourceText text={note.text} hideIcons={!showIcons()} />
+                        <ResourceText text={note.text} textOnly={!showIcons()} />
                       </p>
                     </li>
                   )}

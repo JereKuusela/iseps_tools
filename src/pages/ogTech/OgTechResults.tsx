@@ -29,7 +29,7 @@ export const OgTechResults = () => {
         footer={
           <>
             <MetricRow label="Total techs" value={og.totalTechLevels()} />
-            <MetricRow label="Value drops after" value={secondsToLabel(og.secondsUntilDrop())} withBorder={false} />
+            <MetricRow label="Value drops in" value={secondsToLabel(og.secondsUntilDrop())} withBorder={false} />
           </>
         }
         rows={og.topSix().map((entry) => ({

@@ -4,6 +4,7 @@ import { CheckboxField, IntegerField, SelectField } from "../../components/ui/fo
 import { ResourceLabel } from "../../components/ui/ResourceLabel"
 import { ResourceText } from "../../components/ui/ResourceText"
 import { RunTypeOption } from "../../components/ui/RunTypeOption"
+import { notesTextOnly } from "../../lib/resourceDisplay"
 import type { TalentRunType } from "./talentGuideCalculator"
 import { useTalentGuideContext } from "./talentGuideContext"
 
@@ -78,7 +79,7 @@ export const TalentGuideInputs = () => {
             <For each={[...changeNotes(), ...allocation().notes]}>
               {(note) => (
                 <p>
-                  <ResourceText text={note} />
+                  <ResourceText text={note} textOnly={notesTextOnly()} />
                 </p>
               )}
             </For>

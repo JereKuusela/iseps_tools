@@ -88,3 +88,10 @@ Production output is always more valuable than sell price (as more production me
 Sell price should be base line. Then slider inputs to adjust the relative value of particle output and production output.
 
 Production output could have 6 steps from 0% to 50% in 10% increments. Particle output could have 7 steps from -30% to +30% in 10% increments. The default value for production could be 10% and 0% for particle.
+
+## Levels
+
+1) Unlock an additional fabricator. Unlock an additional mixer.
+2) x1.4 all products sell value.
+3) Unlock an additional mixer. x1.1 particle output.
+4) Unlock a new fabricator. -10% all fabricators travel time.
